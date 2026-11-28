@@ -30,10 +30,25 @@ npx serve out        # 빌드 결과 확인 (또는 python3 -m http.server -d ou
 NEXT_PUBLIC_BASE_PATH=/does-he-like-me NEXT_PUBLIC_SITE_URL=https://example.github.io npm run build
 ```
 
-`.github/workflows/deploy.yml`에 Pages 배포 워크플로를 넣어 두었습니다. 워크플로가 저장소 소유자·이름으로
-`NEXT_PUBLIC_SITE_URL`과 `NEXT_PUBLIC_BASE_PATH`를 자동 주입하므로, 소스에는 개인 계정 정보가 들어 있지 않습니다. 저장소를 만들고 `main`에 푸시한 뒤
-Settings → Pages → Source를 **GitHub Actions**로 바꾸면 자동 배포됩니다.
-(`public/.nojekyll`이 포함되어 `_next` 디렉터리가 무시되지 않습니다.)
+### 현재 배포 상태
+
+- 저장소: <https://github.com/kimyeyoul-collab/Does_he_like_me> (public)
+- 주소: <https://kimyeyoul-collab.github.io/Does_he_like_me/>
+- 방식: `main` = 소스, `gh-pages` = 빌드 결과(`out/`) 정적 푸시
+  (Settings → Pages → Source: `gh-pages` / `(root)`)
+
+```bash
+./scripts/deploy-pages.sh   # 빌드 + gh-pages 푸시
+```
+
+`scripts/deploy-pages.sh`가 `NEXT_PUBLIC_BASE_PATH=/Does_he_like_me`, `NEXT_PUBLIC_SITE_URL=https://kimyeyoul-collab.github.io/Does_he_like_me`로
+빌드해 `gh-pages` 브랜치에 밀어 넣습니다. `public/.nojekyll`이 함께 올라가 `_next` 디렉터리가 무시되지 않습니다.
+
+### GitHub Actions 워크플로(보류)
+
+`.github/workflows/deploy.yml`은 저장소에 올리지 않았습니다. 현재 연결된 GitHub 앱 토큰에 `workflows` 권한이 없어
+워크플로 파일이 포함된 푸시가 거절되기 때문입니다. GitHub에서 해당 권한을 허용하면 파일을 커밋해
+Settings → Pages → Source를 **GitHub Actions**로 바꾸는 방식으로 전환할 수 있습니다.
 
 ## 구현 범위
 
