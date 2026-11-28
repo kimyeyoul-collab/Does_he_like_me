@@ -80,13 +80,15 @@ async function fillPeople(page, { me, them }) {
   await page.getByLabel('상대방 정보 출생 일').selectOption(String(them.day));
 }
 
-/** 섹션 A 시작 ~ 섹션 B 끝 구간을 화면 한 장으로 담는다(이어붙이기 없이 한 번에 촬영). */
-async function clipSections(page, fromTitle, toTitle, file) {
+/** 섹션 A 시작 ~ 끝 대상(섹션 제목 또는 '#id' 선택자) 끝을 화면 한 장으로 담는다. */
+async function clipSections(page, fromTitle, toTarget, file) {
   const info = await page.evaluate(
-    ({ fromTitle, toTitle }) => {
+    ({ fromTitle, toTarget }) => {
       const heads = [...document.querySelectorAll('h2')];
       const s1 = heads.find((h) => h.textContent.includes(fromTitle))?.closest('section');
-      const s2 = heads.find((h) => h.textContent.includes(toTitle))?.closest('section');
+      const s2 = toTarget.startsWith('#')
+        ? document.querySelector(toTarget)
+        : heads.find((h) => h.textContent.includes(toTarget))?.closest('section');
       if (!s1 || !s2) return null;
       const r1 = s1.getBoundingClientRect();
       const r2 = s2.getBoundingClientRect();
@@ -97,9 +99,9 @@ async function clipSections(page, fromTitle, toTitle, file) {
         width: window.innerWidth,
       };
     },
-    { fromTitle, toTitle },
+    { fromTitle, toTarget },
   );
-  if (!info) throw new Error(`섹션을 찾지 못했습니다: ${fromTitle} ~ ${toTitle}`);
+  if (!info) throw new Error(`섹션을 찾지 못했습니다: ${fromTitle} ~ ${toTarget}`);
 
   const headerH = Math.ceil(info.headerH);
   const height = Math.ceil(info.height);
@@ -244,7 +246,7 @@ const browser = await chromium.launch();
 
   // 스크린샷: 섹션 2·3 전부 열린 화면 / 섹션 4·5·6 + 결제 카드
   await clipSections(page, '어떤 사람인가', '두 사람의 기본 케미', path.join(outDir, `${PREFIX}-result-sec23.png`));
-  await clipSections(page, '월별 관계 흐름', '이렇게 다가가 보라냥', path.join(outDir, `${PREFIX}-result-paywall.png`));
+  await clipSections(page, '월별 관계 흐름', '#premium', path.join(outDir, `${PREFIX}-result-paywall.png`));
 
   // 11) 잠금 해제 상태도 깨지지 않는지
   await page.evaluate(() => window.localStorage.setItem('dhlm.premium.v1', 'true'));
