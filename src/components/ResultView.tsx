@@ -11,7 +11,7 @@ const LEVEL_BAR: Record<string, string> = {
   peak: 'bg-olive-700',
   high: 'bg-olive-500',
   steady: 'bg-olive-300',
-  low: 'bg-mist-300',
+  low: 'bg-olive-200',
 };
 
 /** 받침에 맞춰 조사를 고른다. */
@@ -308,7 +308,8 @@ export default function ResultView() {
                     p.isPeak ? 'font-extrabold text-olive-800' : 'font-medium text-ink-400'
                   }`}
                 >
-                  {p.month}
+                  <span className="hidden sm:inline">{p.label}</span>
+                  <span className="sm:hidden">{p.month}</span>
                 </span>
               </div>
             ))}
@@ -352,11 +353,13 @@ export default function ResultView() {
             alt=""
             width={400}
             height={400}
-            className="h-11 w-11 shrink-0 rounded-full bg-olive-50 ring-1 ring-mist-200"
+            className="h-12 w-12 shrink-0 rounded-full bg-olive-50 ring-1 ring-mist-200"
           />
           <div>
-            <p className="text-[11px] font-semibold text-olive-700">4번째 이야기</p>
-            <h2 className="mt-0.5 text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">이렇게 하라냥</h2>
+            <p className="text-[11px] font-semibold text-olive-700">4번째 이야기 · 좋은 날과 방법</p>
+            <h2 className="mt-0.5 text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">
+              이렇게 하라냥
+            </h2>
             <p className="mt-1 text-[11.5px] leading-5 text-ink-500">두 사람 기질을 합쳐서, 실제로 움직일 날과 방법을 골랐어요.</p>
           </div>
         </div>
