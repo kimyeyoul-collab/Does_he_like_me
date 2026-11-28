@@ -503,7 +503,7 @@ export default function TestWizard() {
             <div className="mt-4 rounded-2xl bg-olive-50 p-4">
               <p className="text-[12.5px] font-semibold text-ink-900">대화 없이도 지금 바로 볼 수 있어요</p>
               <p className="mt-1 text-[11.5px] leading-5 text-ink-600">
-                MBTI·사주만으로 참고 지수를 계산해 드려요.
+                MBTI와 타고난 기질만으로 참고 지수를 계산해 드려요.
               </p>
               <button
                 type="button"

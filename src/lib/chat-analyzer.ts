@@ -717,3 +717,141 @@ export function maskedPreview(raw: string, names: string[], max = 240): string {
 export function detectSpeakers(raw: string): { name: string; count: number }[] {
   return parseChat(raw).speakers;
 }
+
+// ---------------------------------------------------------------------------
+// 성향 카드에 넣을 '실제 발화' 뽑기
+// 왜 그 말이 호감 신호인지까지 한 줄로 붙인다.
+// ---------------------------------------------------------------------------
+
+export interface QuoteSignal {
+  quote: string;
+  tag: string;
+  why: string;
+}
+
+const PLAYFUL = /(심심|놀아|놀자|놀아줘|재밌는 거|할 거 없|뭐 하고 놀|같이 놀|심심하다)/;
+const MISSING = /(보고 ?싶|보고싶|생각났|생각나|그리워|보고싶다)/;
+const COMPLIMENT = /(예쁘|이쁘|귀엽|멋있|잘한다|대단|좋은데|좋아 보|센스)/;
+const DAILY = /(뭐 ?해|뭐하|밥은|밥 먹|잤어|자니|일어났|퇴근|집 갔)/;
+const TIME_LATE = /(자니|잘 자|잠들|새벽|밤에)/;
+
+interface QuoteRule {
+  tag: string;
+  test: (text: string, at: number | null) => boolean;
+  weight: number;
+  why: string;
+}
+
+const QUOTE_RULES: QuoteRule[] = [
+  {
+    tag: '놀아달라는 말',
+    test: (t) => PLAYFUL.test(t),
+    weight: 12,
+    why: '"심심하다, 놀아줘"는 아무에게나 하는 말이 아니에요. 시간이 비면 제일 먼저 떠오르는 사람이 나라는 뜻이거든요.',
+  },
+  {
+    tag: '만남 제안',
+    test: (t) => countMatches(t, MEETUP_WORDS) > 0,
+    weight: 11,
+    why: '대화를 실제 약속으로 옮기려는 말이에요. 관심이 없으면 시간까지 확인하지 않아요.',
+  },
+  {
+    tag: '보고 싶다는 말',
+    test: (t) => MISSING.test(t),
+    weight: 11,
+    why: '보고 싶다는 말은 관계가 편해진 사람에게만 나와요. 이 사람 기준에서는 꽤 솔직한 표현이에요.',
+  },
+  {
+    tag: '기억하고 꺼낸 말',
+    test: (t) => countMatches(t, MEMORY_WORDS) > 0,
+    weight: 9,
+    why: '지난 이야기를 기억해서 다시 꺼냈다는 건, 내 말을 그만큼 곱씹었다는 뜻이에요.',
+  },
+  {
+    tag: '늦은 밤 연락',
+    test: (t, at) => {
+      if (at === null) return TIME_LATE.test(t);
+      const h = new Date(at).getHours();
+      return h >= 22 || h <= 2;
+    },
+    weight: 8,
+    why: '늦은 시간에 굳이 연락한 건, 잠들기 전 마지막으로 떠오른 사람이 나라는 뜻이에요.',
+  },
+  {
+    tag: '칭찬',
+    test: (t) => COMPLIMENT.test(t),
+    weight: 7,
+    why: '칭찬은 상대를 보고 있다는 증거예요. 특히 외모나 센스처럼 굳이 말하지 않아도 되는 걸 짚었다면 더 분명해요.',
+  },
+  {
+    tag: '일상 물음',
+    test: (t) => DAILY.test(t),
+    weight: 6,
+    why: '"뭐 해, 밥은 먹었어" 같은 말은 관심이 없으면 잘 안 물어요. 내 하루가 궁금하다는 뜻이에요.',
+  },
+  {
+    tag: '질문',
+    test: (t) => t.includes('?') && t.replace(/\s/g, '').length >= 6,
+    weight: 5,
+    why: '질문은 상대에게 관심을 쓰고 있다는 가장 자연스러운 증거예요.',
+  },
+];
+
+/** 상대의 메시지 중 성향 카드에 넣을 만한 발화를 고른다. */
+export function extractSignalQuotes(
+  parsed: ParsedChat,
+  myName: string,
+  options: { maskNames?: boolean } = {},
+  limit = 3,
+): QuoteSignal[] {
+  const themName = parsed.speakers.find((s) => s.name !== myName)?.name ?? parsed.speakers[1]?.name ?? '';
+  const theirs = parsed.messages.filter((m) => m.speaker === themName && m.text && m.text.length < 400);
+  if (!theirs.length) return [];
+
+  const mask = (text: string) => {
+    if (!options.maskNames) return text;
+    let out = text;
+    for (const s of parsed.speakers) {
+      if (s.name.length >= 2) out = out.split(s.name).join(`${s.name[0]}○○`);
+    }
+    return out;
+  };
+
+  const scored: { quote: string; tag: string; why: string; weight: number; order: number }[] = [];
+  theirs.forEach((m, index) => {
+    const firstLine = m.text.split('\n')[0].trim();
+    if (!firstLine) return;
+    for (const rule of QUOTE_RULES) {
+      if (!rule.test(m.text, m.at)) continue;
+      // 뒤쪽 대화일수록 관계가 가까워진 말이라 조금 더 높게 본다.
+      const recency = (index / Math.max(theirs.length - 1, 1)) * 2;
+      const lengthBonus = firstLine.length <= 32 ? 1 : 0;
+      scored.push({
+        quote: mask(shortQuote(firstLine, 42)),
+        tag: rule.tag,
+        why: rule.why,
+        weight: rule.weight + recency + lengthBonus,
+        order: scored.length,
+      });
+      break;
+    }
+  });
+
+  scored.sort((a, b) => b.weight - a.weight || b.order - a.order);
+  const picked: QuoteSignal[] = [];
+  const usedTags = new Set<string>();
+  for (const item of scored) {
+    if (picked.length >= limit) break;
+    if (usedTags.has(item.tag)) continue;
+    if (picked.some((p) => p.quote === item.quote)) continue;
+    usedTags.add(item.tag);
+    picked.push({ quote: item.quote, tag: item.tag, why: item.why });
+  }
+  // 태그가 겹쳐 개수가 모자라면 남은 후보로 채운다.
+  for (const item of scored) {
+    if (picked.length >= limit) break;
+    if (picked.some((p) => p.quote === item.quote)) continue;
+    picked.push({ quote: item.quote, tag: item.tag, why: item.why });
+  }
+  return picked;
+}

@@ -1,12 +1,23 @@
 import {
   BirthInput,
   SajuChart,
+  bondOf,
   buildSaju,
   sajuCompatibility,
   CompatResult,
 } from './saju';
-import { analyzeChat, ChatAnalysis, parseChat, ParsedChat } from './chat-analyzer';
+import { analyzeChat, ChatAnalysis, parseChat, ParsedChat, extractSignalQuotes, QuoteSignal } from './chat-analyzer';
 import { mbtiCompatibility, MbtiCompat, mbtiByCode } from './mbti';
+import {
+  HeroView,
+  MonthlyView,
+  PlanView,
+  ThemProfileView,
+  buildHero,
+  buildMonthly,
+  buildPlan,
+  buildThemProfile,
+} from './insight';
 
 export type CalendarType = 'solar' | 'lunar';
 export type Gender = '선택 안 함' | '여성' | '남성' | '기타';
@@ -91,7 +102,7 @@ export interface SignalCard {
 }
 
 export interface AnalysisResult {
-  version: 1;
+  version: 2;
   createdAt: number;
   mode: 'full' | 'basic';
   score: number;
@@ -110,10 +121,16 @@ export interface AnalysisResult {
   cautions: SignalCard[];
   advice: string[];
   disclaimer: string;
+  /** 아래 네 개가 결과 화면의 4단 구조를 만든다. */
+  hero: HeroView;
+  themProfile: ThemProfileView;
+  monthly: MonthlyView;
+  plan: PlanView;
+  quotes: QuoteSignal[];
 }
 
 const DISCLAIMER =
-  '이 리포트는 재미와 자기 이해를 위한 참고 자료입니다. 사주와 MBTI는 전통 해석·성격 유형 이론이고, 호감을 확률로 단정할 수는 없습니다. 중요한 결정은 상대와의 직접 대화로 확인해 주세요.';
+  '이 리포트는 재미와 자기 이해를 위한 참고 자료입니다. 타고난 기질 해석과 MBTI는 전통적인 해석·성격 유형 이론이고, 호감을 확률로 단정할 수는 없습니다. 중요한 결정은 상대와의 직접 대화로 확인해 주세요.';
 
 function behaviorScore(situation: SituationInput): { score: number; positives: string[]; negatives: string[] } {
   let score = 50;
@@ -186,6 +203,11 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const mbti = mbtiCompatibility(payload.me.mbti, payload.them.mbti);
   const saju = sajuCompatibility(meChart, themChart);
 
+  const quotes: QuoteSignal[] =
+    parsed && chat && payload.chat
+      ? extractSignalQuotes(parsed, payload.chat.myName, { maskNames: payload.chat.maskNames }, 3)
+      : [];
+
   const hasChat = Boolean(chat && chat.messageCount >= 8);
   const mode: 'full' | 'basic' = hasChat ? 'full' : 'basic';
 
@@ -216,7 +238,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
       label: '사주 해석',
       score: saju.score,
       weight: mode === 'full' ? 15 : 20,
-      note: '배우자궁(일지)과 일간 관계를 중심으로 본 궁합이에요.',
+      note: '두 사람이 타고난 기질이 서로 어떻게 맞물리는지 봤어요.',
     },
   ];
 
@@ -281,8 +303,8 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   }
   if (positives.length < 2) {
     positives.push({
-      title: '사주·MBTI에서 읽히는 연결',
-      detail: `${saju.summary.split('.')[1] ?? saju.summary} ${mbti.summary.split('.')[0]}.`,
+      title: 'MBTI에서 읽히는 연결',
+      detail: `${mbti.summary.split('.')[0]}.`,
       metric: '성향 해석',
     });
   }
@@ -372,8 +394,32 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
     );
   }
 
+  const insightContext = {
+    meName: payload.me.nickname || '나',
+    themName: payload.them.nickname || '상대',
+    meChart,
+    themChart,
+    meType: mbtiByCode(payload.me.mbti),
+    themType: mbtiByCode(payload.them.mbti),
+    mbtiScore: mbti.score,
+    mbtiLabel: mbti.label,
+    bond: bondOf(meChart.pillars[2].branch, themChart.pillars[2].branch),
+    chat,
+    quotes,
+    relation: payload.situation.relation,
+    initiator: payload.situation.initiator,
+    meetings: payload.situation.meetings,
+    score,
+    today: new Date(),
+  };
+
+  const hero = buildHero(insightContext);
+  const themProfile = buildThemProfile(insightContext);
+  const monthly = buildMonthly(insightContext);
+  const plan = buildPlan(insightContext);
+
   return {
-    version: 1,
+    version: 2,
     createdAt: Date.now(),
     mode,
     score,
@@ -402,6 +448,11 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
     cautions: cautions.slice(0, 4),
     advice,
     disclaimer: DISCLAIMER,
+    hero,
+    themProfile,
+    monthly,
+    plan,
+    quotes,
   };
 }
 
@@ -410,7 +461,8 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 // ---------------------------------------------------------------------------
 
 const PAYLOAD_KEY = 'dhlm.payload.v1';
-const RESULT_KEY = 'dhlm.result.v1';
+const RESULT_KEY = 'dhlm.result.v2';
+const LEGACY_RESULT_KEY = 'dhlm.result.v1';
 const HISTORY_KEY = 'dhlm.history.v1';
 
 export interface StoredResult {
@@ -423,6 +475,7 @@ export function saveLocal(payload: TestPayload, result: AnalysisResult) {
   try {
     window.localStorage.setItem(PAYLOAD_KEY, JSON.stringify(payload));
     window.localStorage.setItem(RESULT_KEY, JSON.stringify(result));
+    window.localStorage.removeItem(LEGACY_RESULT_KEY);
     const raw = window.localStorage.getItem(HISTORY_KEY);
     const history: { them: string; score: number; at: number; mode: string }[] = raw ? JSON.parse(raw) : [];
     history.unshift({ them: result.them.nickname, score: result.score, at: result.createdAt, mode: result.mode });
@@ -436,7 +489,17 @@ export function loadResult(): AnalysisResult | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(RESULT_KEY);
-    return raw ? (JSON.parse(raw) as AnalysisResult) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw) as AnalysisResult;
+      if (parsed && parsed.monthly && parsed.hero && parsed.plan) return parsed;
+    }
+    // 예전 형식으로 저장된 결과는 저장된 입력값으로 다시 계산해 준다.
+    const payload = loadPayload();
+    if (!payload) return null;
+    const fresh = analyze(payload);
+    window.localStorage.setItem(RESULT_KEY, JSON.stringify(fresh));
+    window.localStorage.removeItem(LEGACY_RESULT_KEY);
+    return fresh;
   } catch {
     return null;
   }
@@ -470,6 +533,7 @@ export function clearLocal() {
   try {
     window.localStorage.removeItem(PAYLOAD_KEY);
     window.localStorage.removeItem(RESULT_KEY);
+    window.localStorage.removeItem(LEGACY_RESULT_KEY);
     window.localStorage.removeItem(HISTORY_KEY);
   } catch {
     // ignore

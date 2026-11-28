@@ -664,3 +664,162 @@ export function sajuCompatibility(a: SajuChart, b: SajuChart): CompatResult {
 export function elementLabel(e: Element): string {
   return `${e}(${ELEMENT_HANJA[e]})`;
 }
+
+// ---------------------------------------------------------------------------
+// 월별 흐름 · 좋은 날 (화면에는 쉬운 말로만 쓴다)
+// 내부 계산은 위 만세력 로직을 그대로 쓰고, 바깥으로는 의미 키만 넘긴다.
+// ---------------------------------------------------------------------------
+
+/** 두 사람 사이의 결: pull=끌림, clash=정면 충돌, friction=어긋남, same=같은 결, none=무난 */
+export type BondKind = 'pull' | 'clash' | 'friction' | 'same' | 'none';
+
+/** 기운의 방향: boost=그 달이 나를 채워줌, drain=내가 기운을 내줌, same=같은 결, friction=부딪힘 */
+export type FlowKind = 'boost' | 'drain' | 'same' | 'friction';
+
+const BOND_DELTA: Record<BondKind, number> = { pull: 20, clash: -17, friction: -9, same: 6, none: 0 };
+const FLOW_DELTA: Record<FlowKind, number> = { boost: 9, drain: 4, same: 5, friction: -7 };
+
+export function bondOf(a: number, b: number): BondKind {
+  const rel = branchRelation(a, b);
+  if (!rel) return 'none';
+  if (rel === '육합' || rel === '삼합') return 'pull';
+  if (rel === '충') return 'clash';
+  if (rel === '형' || rel === '파' || rel === '해' || rel === '원진') return 'friction';
+  return 'same';
+}
+
+export function flowOf(monthElement: Element, personElement: Element): FlowKind {
+  if (PRODUCES[monthElement] === personElement) return 'boost';
+  if (PRODUCES[personElement] === monthElement) return 'drain';
+  if (CONTROLS[monthElement] === personElement || CONTROLS[personElement] === monthElement) return 'friction';
+  return 'same';
+}
+
+/** 매력이 살아나는 자리(홍염·도화)의 지지 번호 */
+export function charmBranches(chart: SajuChart): number[] {
+  const out = new Set<number>();
+  const dayStem = chart.pillars[2].stem;
+  const yearBranch = chart.pillars[0].branch;
+  const dayBranch = chart.pillars[2].branch;
+  out.add(HONGYEOM[dayStem]);
+  const gYear = SAMHAP_GROUP[yearBranch];
+  if (gYear !== undefined) out.add(SAMHAP_SINSAL[gYear].dohwa);
+  const gDay = SAMHAP_GROUP[dayBranch];
+  if (gDay !== undefined) out.add(SAMHAP_SINSAL[gDay].dohwa);
+  return [...out].filter((b) => b >= 0 && b < 12);
+}
+
+/** 해당 양력 연·월의 월 기둥(절기 기준). day는 그 달 중순 기본값. */
+export function monthPillarAt(year: number, month: number, day = 15): { stem: number; branch: number; element: Element } {
+  const ms = Date.UTC(year, month - 1, day, 3, 0, 0); // 12:00 KST
+  const lon = sunLongitude(julianDay(ms));
+  const indexFromIn = Math.floor(normalize(lon - 315) / 30) % 12;
+  const branch = (2 + indexFromIn) % 12;
+  const sajuYear = ms < inchunTime(year) ? year - 1 : year;
+  const yearStem = (((sajuYear - 4) % 10) + 10) % 10;
+  const stem = (yearStem * 2 + 2 + indexFromIn) % 10;
+  return { stem, branch, element: STEM_ELEMENT[stem] };
+}
+
+export interface MonthSignal {
+  /** 한 사람 기준: 그 달이 그 사람의 중심과 어떻게 맞물리는지 */
+  bond: BondKind;
+  flow: FlowKind;
+  charm: boolean;
+}
+
+export interface MonthFlowPoint {
+  year: number;
+  month: number;
+  score: number;
+  them: MonthSignal;
+  me: MonthSignal;
+}
+
+function signalFor(chart: SajuChart, monthBranch: number, monthElement: Element): MonthSignal {
+  return {
+    bond: bondOf(chart.pillars[2].branch, monthBranch),
+    flow: flowOf(monthElement, chart.dayMaster.element),
+    charm: charmBranches(chart).includes(monthBranch),
+  };
+}
+
+const clampRound = (n: number, min = 0, max = 100) => Math.max(min, Math.min(max, Math.round(n)));
+
+/** 앞으로 N개월의 월별 호감·연애 흐름 점수 */
+export function monthlyFlow(me: SajuChart, them: SajuChart, from: Date = new Date(), months = 12): MonthFlowPoint[] {
+  const points: MonthFlowPoint[] = [];
+  for (let i = 0; i < months; i += 1) {
+    const d = new Date(from.getFullYear(), from.getMonth() + i, 1);
+    const year = d.getFullYear();
+    const month = d.getMonth() + 1;
+    const mp = monthPillarAt(year, month, 15);
+    const themSignal = signalFor(them, mp.branch, mp.element);
+    const meSignal = signalFor(me, mp.branch, mp.element);
+    const themDelta = BOND_DELTA[themSignal.bond] + FLOW_DELTA[themSignal.flow] + (themSignal.charm ? 9 : 0);
+    const meDelta = BOND_DELTA[meSignal.bond] + FLOW_DELTA[meSignal.flow] + (meSignal.charm ? 7 : 0);
+    // 상대 쪽 마음이 점수의 중심(0.62), 내 쪽이 받쳐주는 정도(0.38)
+    const score = clampRound(50 + (themDelta * 0.62 + meDelta * 0.38) * 1.18, 26, 95);
+    points.push({ year, month, score, them: themSignal, me: meSignal });
+  }
+  return points;
+}
+
+export interface DayFlowCandidate {
+  year: number;
+  month: number;
+  day: number;
+  /** 오늘로부터 며칠 뒤인지 */
+  offset: number;
+  score: number;
+  them: { bond: BondKind; flow: FlowKind; charm: boolean };
+  me: { bond: BondKind; flow: FlowKind; charm: boolean };
+}
+
+/**
+ * 앞으로 horizon일 안에서 두 사람 기운이 가장 잘 맞물리는 날을 고른다.
+ * 서로 정면으로 부딪히는 날은 후보에서 뺀다.
+ */
+export function bestDays(
+  me: SajuChart,
+  them: SajuChart,
+  from: Date = new Date(),
+  count = 3,
+  horizonDays = 200,
+): DayFlowCandidate[] {
+  const candidates: DayFlowCandidate[] = [];
+  const themCharms = charmBranches(them);
+  const meCharms = charmBranches(me);
+
+  for (let offset = 1; offset <= horizonDays; offset += 1) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const index = dayPillarIndex(y, m, day);
+    const stem = index % 10;
+    const branch = index % 12;
+    const element = STEM_ELEMENT[stem];
+
+    const themSignal = { bond: bondOf(them.pillars[2].branch, branch), flow: flowOf(element, them.dayMaster.element), charm: themCharms.includes(branch) };
+    const meSignal = { bond: bondOf(me.pillars[2].branch, branch), flow: flowOf(element, me.dayMaster.element), charm: meCharms.includes(branch) };
+
+    if (themSignal.bond === 'clash' || meSignal.bond === 'clash') continue;
+
+    const themDelta = BOND_DELTA[themSignal.bond] + FLOW_DELTA[themSignal.flow] + (themSignal.charm ? 8 : 0);
+    const meDelta = BOND_DELTA[meSignal.bond] + FLOW_DELTA[meSignal.flow] + (meSignal.charm ? 6 : 0);
+    // 점수는 '그 사람 기운과 얼마나 자연스럽게 이어지는지'가 중심. 조금 먼 날은 살짝 감점.
+    const score = clampRound(52 + themDelta * 0.78 + meDelta * 0.42 - offset * 0.035, 30, 98);
+    candidates.push({ year: y, month: m, day, offset, score, them: themSignal, me: meSignal });
+  }
+
+  candidates.sort((a, b) => b.score - a.score || a.offset - b.offset);
+
+  const picked: DayFlowCandidate[] = [];
+  for (const c of candidates) {
+    if (picked.length >= count) break;
+    if (picked.some((p) => Math.abs(p.offset - c.offset) < 12)) continue;
+    picked.push(c);
+  }
+  return picked.sort((a, b) => a.offset - b.offset);
+}
