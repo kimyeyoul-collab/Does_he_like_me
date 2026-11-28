@@ -331,7 +331,7 @@ export function buildThemProfile(ctx: InsightContext): ThemProfileView {
     `${nature.image} 같은 기질이라 ${nature.love}`,
     themType
       ? `그래서 좋아하는 사람이 아니면 ${GROUP_COOL[themType.group] ?? '먼저 움직이지 않아요'}`
-      : '그래서 좋아하는 사람이 아니면 먼저 시간을 내지 않아요',
+      : '그래서 좋아하는 사람이 아니면 먼저 시간을 내지 않아요.',
   ]
     .filter(Boolean)
     .join(' ');
