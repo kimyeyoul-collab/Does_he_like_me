@@ -290,7 +290,12 @@ export function buildHero(ctx: InsightContext): HeroView {
       stats.push({ label: '성향 케미', value: `${ctx.mbtiScore}점`, note: 'MBTI 조합 해석' });
     }
   } else {
-    stats.push({ label: '성향 케미', value: `${ctx.mbtiScore}점`, note: ctx.mbtiLabel });
+    const mbtiKnown = Boolean(ctx.meType && ctx.themType);
+    stats.push({
+      label: '성향 케미',
+      value: mbtiKnown ? `${ctx.mbtiScore}점` : '모름',
+      note: mbtiKnown ? ctx.mbtiLabel : 'MBTI를 넣으면 볼 수 있어요',
+    });
     stats.push({ label: '관계', value: ctx.relation, note: `최근 만남 ${ctx.meetings}` });
     stats.push({ label: '먼저 연락', value: ctx.initiator, note: '지금까지의 패턴' });
     stats.push({ label: '대화', value: '미포함', note: '넣으면 훨씬 정확해져요' });
@@ -324,7 +329,9 @@ export function buildThemProfile(ctx: InsightContext): ThemProfileView {
     `${josa(themName, '은', '는')} 한 문장으로 말하면 ${groupStyle}이에요.`,
     groupCaution,
     `${nature.image} 같은 기질이라 ${nature.love}`,
-    themType ? `그래서 좋아하는 사람이 아니면 ${GROUP_COOL[themType.group] ?? '먼저 움직이지 않아요'}` : '',
+    themType
+      ? `그래서 좋아하는 사람이 아니면 ${GROUP_COOL[themType.group] ?? '먼저 움직이지 않아요'}`
+      : '그래서 좋아하는 사람이 아니면 먼저 시간을 내지 않아요',
   ]
     .filter(Boolean)
     .join(' ');
