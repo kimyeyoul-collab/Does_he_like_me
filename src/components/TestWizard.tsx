@@ -20,10 +20,9 @@ import {
 import { REGIONS } from '@/lib/saju';
 import { MBTI_TYPES } from '@/lib/mbti';
 import { parseChat, ParsedChat } from '@/lib/chat-analyzer';
-import { asset } from '@/lib/site';
 
-const STEPS = ['두 사람 정보', '카톡 대화', '결과 확인'];
-const STEP_SHORT = ['정보', '대화', '결과'];
+const STEPS = ['1. 정보 입력', '2. 카톡 대화', '3. 결과'];
+const STEP_SHORT = ['1. 정보 입력', '2. 대화', '3. 결과'];
 
 function defaultPerson(nickname = ''): PersonInput {
   return {
@@ -423,24 +422,13 @@ export default function TestWizard() {
 
   return (
     <div className="container-page max-w-3xl pb-24 pt-6 sm:pt-10">
-      <div className="text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={asset('/mascot-avatar.png')}
-          alt=""
-          width={400}
-          height={400}
-          className="mx-auto mb-2 h-12 w-12 rounded-full bg-olive-50 ring-1 ring-mist-200 sm:mb-3 sm:h-[68px] sm:w-[68px]"
-        />
-        <p className="eyebrow">호감도 테스트</p>
-        <h1 className="mt-2 text-[23px] font-extrabold leading-tight text-ink-900 sm:mt-3 sm:text-[32px]">
-          두 사람 정보만 있으면 끝나요
-        </h1>
-        <p className="mt-1.5 text-[12px] text-ink-500 sm:mt-2 sm:text-[12.5px]">약 2분 · 회원가입 없이 무료 · 입력한 정보는 내 기기에만</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-mist-200 pb-3">
+        <h1 className="text-[21px] font-extrabold tracking-tightest text-ink-900 sm:text-[25px]">호감도 테스트</h1>
+        <p className="text-[11px] text-ink-400">약 2분 · 무료 · 입력한 정보는 기기 안에서만</p>
       </div>
 
       {/* 진행 표시 */}
-      <div className="mt-6 sm:mt-8">
+      <div className="mt-5 sm:mt-6">
         <div className="flex items-start gap-1">
           {STEPS.map((label, i) => (
             <div key={label} className="flex flex-1 flex-col items-center gap-1.5">
@@ -496,7 +484,6 @@ export default function TestWizard() {
                 <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
-            <p className="mt-2.5 text-center text-[11px] text-ink-400">다음 단계에서 바로 결과를 볼 수도 있어요</p>
           </div>
         </div>
       ) : (
@@ -504,7 +491,7 @@ export default function TestWizard() {
           <div className="card">
             <div>
               <h3 className="text-[18px] font-extrabold tracking-tight text-ink-900">
-                2단계 · 카톡 대화 <span className="text-[13px] font-semibold text-olive-700">(선택)</span>
+                2. 카톡 대화 <span className="text-[13px] font-semibold text-olive-700">(선택)</span>
               </h3>
               <p className="mt-1.5 text-[12px] leading-6 text-ink-500">
                 대화를 넣으면 선톡·답장 속도·질문 같은 실제 신호까지 반영돼요. 대화 원문은 브라우저 밖으로 나가지

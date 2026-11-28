@@ -39,20 +39,10 @@ function Bar({ value, label }: { value: number; label?: string }) {
   );
 }
 
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <rect x="4" y="9" width="12" height="8" rx="2" />
-      <path d="M7 9V7a3 3 0 0 1 6 0v2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export default function ResultView() {
   const router = useRouter();
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [showPremium, setShowPremium] = useState(false);
 
   useEffect(() => {
     setResult(loadResult());
@@ -116,149 +106,107 @@ export default function ResultView() {
   const { chat, mbti, saju, me, them } = result;
   const meType = MBTI_TYPES.find((t) => t.code === me.mbti);
   const themType = MBTI_TYPES.find((t) => t.code === them.mbti);
-  const premiumAdvice = result.advice.slice(2);
 
   return (
-    <div className="pb-24">
-      {/* 리포트 헤더 */}
-      <section className="border-b border-mist-200 bg-white">
-        <div className="container-page py-10 sm:py-16">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={asset('/mascot-avatar.png')}
-                  alt=""
-                  width={400}
-                  height={400}
-                  className="h-6 w-6 rounded-full bg-olive-50 ring-1 ring-mist-200"
-                />
-                <p className="eyebrow">분석 리포트</p>
-              </div>
-              <h1 className="mt-2 text-[26px] font-extrabold text-ink-900 sm:text-[32px]">
-                {me.nickname} <span className="text-olive-400">♥</span> {them.nickname}
-              </h1>
-              <p className="mt-2 text-[11.5px] text-ink-500">
-                {dateText} · {result.mode === 'full' ? '대화 포함 정밀 분석' : 'MBTI·사주 기본 분석'} ·{' '}
-                {result.situation.relation}
+    <div className="container-page max-w-4xl pb-20">
+      {/* 점수 — 한눈에 */}
+      <section className="border-b border-mist-200 py-8 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="eyebrow">분석 리포트</p>
+            <h1 className="mt-1.5 text-[24px] font-extrabold tracking-tightest text-ink-900 sm:text-[30px]">
+              {me.nickname} <span className="text-olive-400">♥</span> {them.nickname}
+            </h1>
+            <p className="mt-1.5 text-[11.5px] text-ink-500">
+              {dateText} · {result.mode === 'full' ? '대화 포함 분석' : 'MBTI·사주 기본 분석'} ·{' '}
+              {result.situation.relation}
+            </p>
+          </div>
+          <div className="flex gap-2 print:hidden">
+            <button type="button" onClick={() => window.print()} className="btn-ghost !py-2.5 text-[12px]">
+              PDF로 저장
+            </button>
+            <Link href="/test" className="btn-primary !py-2.5 text-[12px]">
+              다시 분석
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-6">
+            <ScoreRing value={result.score} size={160} stroke={10} label="호감도" />
+            <div className="text-center sm:text-left">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-olive-50 px-3 py-1 text-[11px] font-semibold text-olive-700">
+                {result.mode === 'full' ? '호감 점수' : '참고 지수'}
+              </p>
+              <p className="mt-2 text-lg font-semibold text-ink-900 sm:text-xl">{result.scoreLabel}</p>
+              <p className="mt-2 text-[11px] text-ink-500">
+                분석 신뢰도 {result.confidence} · {result.confidenceLabel}
+                {result.mode === 'basic' ? ' · 대화 미포함' : ''}
               </p>
             </div>
-            <div className="flex gap-2 print:hidden">
-              <button type="button" onClick={() => window.print()} className="btn-ghost !py-2.5 text-[12px]">
-                PDF로 저장
-              </button>
-              <Link href="/test" className="btn-primary !py-2.5 text-[12px]">
-                다시 분석
-              </Link>
-            </div>
           </div>
 
-          <div className="mt-8 grid gap-7 lg:grid-cols-[auto_1fr] lg:items-center">
-            <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-6">
-              <ScoreRing value={result.score} size={176} stroke={10} label="호감도" />
-              <div className="text-center sm:text-left">
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-olive-50 px-3 py-1 text-[11px] font-semibold text-olive-700">
-                  {result.mode === 'full' ? '호감 점수' : '참고 지수'}
-                </p>
-                <p className="mt-2.5 text-xl font-semibold text-ink-900 sm:text-2xl">
-                  {result.scoreLabel}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                  <span className="rounded-full border border-olive-300 bg-white/70 px-2.5 py-1 text-[10.5px] font-medium text-ink-700">
-                    분석 신뢰도 {result.confidence} · {result.confidenceLabel}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {result.areas.map((area) => (
+              <div key={area.key} className={area.weight === 0 ? 'opacity-40' : ''}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] font-semibold text-ink-700">{area.label}</p>
+                  <span className="text-[10px] text-ink-400">
+                    {area.weight === 0 ? '제외' : `${area.weight}%`}
                   </span>
-                  {result.mode === 'basic' ? (
-                    <span className="rounded-full bg-sand-100 px-2.5 py-1 text-[10.5px] font-medium text-clay-700">
-                      대화 미포함
-                    </span>
-                  ) : null}
                 </div>
+                <div className="mt-2">
+                  <Bar value={area.score} />
+                </div>
+                <p className="mt-1.5 text-[10.5px] leading-4 text-ink-400">{area.note}</p>
               </div>
-            </div>
-
-            <div className="grid gap-4 rounded-3xl border border-white/70 bg-white/60 p-5 sm:grid-cols-2">
-              {result.areas.map((area) => (
-                <div key={area.key} className={area.weight === 0 ? 'opacity-40' : ''}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-[12px] font-semibold text-ink-700">{area.label}</p>
-                    <span className="text-[10px] text-ink-400">
-                      {area.weight === 0 ? '제외' : `${area.weight}%`}
-                    </span>
-                  </div>
-                  <div className="mt-2">
-                    <Bar value={area.score} />
-                  </div>
-                  <p className="mt-1.5 text-[10.5px] leading-4 text-ink-400">{area.note}</p>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
-
-          <p className="mt-7 max-w-3xl text-[13px] leading-7 text-ink-600">{result.scoreMessage}</p>
         </div>
+
+        <p className="mt-6 max-w-3xl text-[13px] leading-7 text-ink-600">{result.scoreMessage}</p>
       </section>
 
-      <div className="container-page mt-12 space-y-12">
-        {/* 신호 요약 */}
-        <section className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="mt-9 space-y-10">
+        {/* 신호 */}
+        <section className="grid items-start gap-4 lg:grid-cols-2">
           <div className="card">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-ink-900">긍정 호감 신호</h2>
-              <span className="rounded-full bg-olive-100 px-2 py-0.5 text-[10px] font-semibold text-olive-700">
-                {result.positives.length}개
-              </span>
-            </div>
-            <ul className="mt-4 space-y-4">
+            <h2 className="text-[17px] font-extrabold text-ink-900">
+              긍정 호감 신호 <span className="ml-1 text-[11px] font-semibold text-olive-700">{result.positives.length}</span>
+            </h2>
+            <ul className="mt-3 space-y-3">
               {result.positives.map((p, i) => (
-                <li key={`${p.title}-${i}`} className="rounded-2xl bg-mist-100 p-4">
-                  <div className="flex items-start gap-2">
-                    <span className="mt-0.5 text-[13px] font-semibold text-olive-700">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-ink-900">{p.title}</p>
-                      <p className="mt-1 text-[12px] leading-6 text-ink-600">{p.detail}</p>
-                      {p.quote ? (
-                        <p className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] leading-5 text-ink-700">
-                          “{p.quote}”
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
+                <li key={`${p.title}-${i}`} className="rounded-xl bg-mist-100 p-3.5">
+                  <p className="text-[12.5px] font-semibold text-ink-900">{p.title}</p>
+                  <p className="mt-1 text-[11.5px] leading-5 text-ink-600">{p.detail}</p>
+                  {p.quote ? (
+                    <p className="mt-1.5 rounded bg-white px-2.5 py-1.5 text-[11px] leading-5 text-ink-700">
+                      “{p.quote}”
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="card">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-ink-900">주의·모호 신호</h2>
-              <span className="rounded-full bg-mist-200 px-2 py-0.5 text-[10px] font-medium text-ink-500">
-                함께 볼 것
-              </span>
-            </div>
-            <ul className="mt-4 space-y-4">
+            <h2 className="text-[17px] font-extrabold text-ink-900">주의·모호 신호</h2>
+            <ul className="mt-3 space-y-3">
               {result.cautions.map((c, i) => (
-                <li key={`${c.title}-${i}`} className="rounded-2xl border border-mist-200 p-4">
-                  <p className="text-[13px] font-semibold text-ink-900">{c.title}</p>
-                  <p className="mt-1 text-[12px] leading-6 text-ink-600">{c.detail}</p>
+                <li key={`${c.title}-${i}`} className="rounded-xl border border-mist-200 p-3.5">
+                  <p className="text-[12.5px] font-semibold text-ink-900">{c.title}</p>
+                  <p className="mt-1 text-[11.5px] leading-5 text-ink-600">{c.detail}</p>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 rounded-xl bg-mist-100 px-3 py-2 text-[10.5px] leading-5 text-ink-500">
-              친절한 성격과 호감은 겉으로 비슷합니다. ‘나에게만’ 나타나는 변화인지가 핵심이에요.
-            </p>
           </div>
         </section>
 
-        {/* 대화 분석 */}
+        {/* 대화 */}
         <section>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="eyebrow">대화</p>
-              <h2 className="mt-2 text-xl font-extrabold text-ink-900 sm:text-2xl">실제 대화 분석</h2>
-            </div>
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 className="text-[18px] font-extrabold text-ink-900 sm:text-xl">실제 대화 분석</h2>
             {chat ? (
               <p className="text-[11px] text-ink-400">
                 메시지 {chat.messageCount}개 · {chat.myCount} : {chat.themCount} · {chat.days}일
@@ -268,73 +216,64 @@ export default function ResultView() {
 
           {chat ? (
             <>
-              <div className="mt-4 rounded-2xl bg-mist-100 p-4 text-[12.5px] leading-6 text-ink-600">
-                {chat.summary}
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {(showPremium ? chat.metrics : chat.metrics.filter((m) => m.available).slice(0, 4)).map((m) => (
-                  <div key={m.key} className="rounded-2xl border border-mist-200 bg-white/70 p-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-[12.5px] font-semibold text-ink-900">{m.label}</p>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${
-                          m.tone === 'good'
-                            ? 'bg-olive-100 text-olive-800'
-                            : m.tone === 'caution'
-                              ? 'bg-sand-100 text-clay-700'
-                              : 'bg-mist-100 text-ink-500'
-                        }`}
-                      >
-                        {m.score}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[10.5px] text-ink-400">{m.value}</p>
-                    <div className="mt-2">
-                      <Bar value={m.score} />
-                    </div>
-                    <p className="mt-2 text-[11.5px] leading-5 text-ink-600">{m.detail}</p>
-                    {m.evidence.length ? (
-                      <div className="mt-2 space-y-1">
-                        {m.evidence.map((e, i) => (
-                          <p key={i} className="rounded bg-mist-100 px-2 py-1 text-[10.5px] leading-5 text-ink-600">
-                            “{e.quote}”
-                          </p>
-                        ))}
+              <p className="mt-3 rounded-xl bg-mist-100 px-4 py-3 text-[12px] leading-6 text-ink-600">{chat.summary}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {chat.metrics
+                  .filter((m) => m.available)
+                  .map((m) => (
+                    <div key={m.key} className="rounded-xl border border-mist-200 bg-white p-3.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[12.5px] font-semibold text-ink-900">{m.label}</p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${
+                            m.tone === 'good'
+                              ? 'bg-olive-100 text-olive-800'
+                              : m.tone === 'caution'
+                                ? 'bg-sand-100 text-clay-700'
+                                : 'bg-mist-100 text-ink-500'
+                          }`}
+                        >
+                          {m.score}
+                        </span>
                       </div>
-                    ) : null}
-                  </div>
-                ))}
+                      <p className="mt-0.5 text-[10.5px] text-ink-400">{m.value}</p>
+                      <div className="mt-2">
+                        <Bar value={m.score} />
+                      </div>
+                      <p className="mt-2 text-[11.5px] leading-5 text-ink-600">{m.detail}</p>
+                      {m.evidence.length ? (
+                        <div className="mt-2 space-y-1">
+                          {m.evidence.map((e, i) => (
+                            <p key={i} className="rounded bg-mist-100 px-2 py-1 text-[10.5px] leading-5 text-ink-600">
+                              “{e.quote}”
+                            </p>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
               </div>
-              {!showPremium && chat.metrics.filter((m) => m.available).length > 4 ? (
-                <p className="mt-3 text-center text-[11px] text-ink-400">
-                  나머지 {chat.metrics.filter((m) => m.available).length - 4}개 지표는 프리미엄 리포트에서 확인할 수 있어요.
-                </p>
-              ) : null}
               {chat.cautions.some((c) => c.note.includes('대화량')) ? (
-                <p className="mt-4 rounded-2xl bg-sand-50 px-4 py-3 text-[11.5px] leading-5 text-clay-700">
+                <p className="mt-3 rounded-xl bg-sand-50 px-4 py-3 text-[11.5px] leading-5 text-clay-700">
                   대화가 짧아 신뢰도가 낮아요. 최근 대화 100줄 이상을 넣으면 결과가 더 안정적입니다.
                 </p>
               ) : null}
             </>
           ) : (
-            <div className="mt-4 card-soft">
-              <p className="text-[13px] font-semibold text-ink-900">대화 데이터가 없어 이 영역은 비어 있어요</p>
-              <p className="mt-2 text-[12px] leading-6 text-ink-500">
-                MBTI와 사주만으로는 상대의 호감을 판단할 수 없습니다. 최근 카톡 대화를 추가하면 대화 패턴 35%가
-                반영되고 신뢰도도 올라가요.
-              </p>
-              <Link href="/test" className="btn-ghost mt-4 !py-2 text-[12px]">
-                대화 추가해서 다시 분석
+            <p className="mt-3 rounded-xl border border-mist-200 bg-mist-50 px-4 py-3 text-[12px] leading-6 text-ink-500">
+              대화를 넣지 않아 MBTI·사주만으로 계산했어요. 카톡 대화를 넣으면 선톡·답장 속도·질문 같은 신호까지
+              반영돼요.{' '}
+              <Link href="/test" className="font-semibold text-ink-900 underline underline-offset-2">
+                대화 넣고 다시 분석
               </Link>
-            </div>
+            </p>
           )}
         </section>
 
         {/* MBTI */}
         <section>
-          <p className="eyebrow">MBTI</p>
-          <h2 className="mt-2 text-xl font-extrabold text-ink-900 sm:text-2xl">두 사람의 표현 방식</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr]">
+          <h2 className="text-[18px] font-extrabold text-ink-900 sm:text-xl">MBTI — 두 사람의 표현 방식</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {[meType, themType].map((t, i) => (
               <div key={i} className="card-soft">
                 <div className="flex items-center justify-between">
@@ -342,16 +281,16 @@ export default function ResultView() {
                   <span className="text-[10px] text-ink-400">{i === 0 ? me.nickname : them.nickname}</span>
                 </div>
                 <p className="mt-1 text-[12.5px] font-medium text-ink-900">{t ? t.nickname : 'MBTI 미입력'}</p>
-                <p className="mt-2 text-[11.5px] leading-6 text-ink-500">
+                <p className="mt-1.5 text-[11.5px] leading-5 text-ink-500">
                   {t ? t.summary.split('.')[0] + '.' : 'MBTI를 입력하면 표현 방식을 함께 해석해 드려요.'}
                 </p>
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-2xl border border-mist-200 bg-white/70 p-5">
-            <p className="text-[12.5px] leading-6 text-ink-600">{mbti.summary}</p>
-            <ul className="mt-3 space-y-2">
-              {(showPremium ? mbti.items : mbti.items.slice(0, 2)).map((item, i) => (
+          <div className="mt-3 rounded-xl border border-mist-200 bg-white p-4">
+            <p className="text-[12px] leading-6 text-ink-600">{mbti.summary}</p>
+            <ul className="mt-2.5 space-y-1.5">
+              {mbti.items.map((item, i) => (
                 <li key={i} className="flex gap-2 text-[11.5px] leading-5 text-ink-600">
                   <span
                     className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -369,10 +308,9 @@ export default function ResultView() {
 
         {/* 사주 */}
         <section>
-          <p className="eyebrow">사주</p>
-          <h2 className="mt-2 text-xl font-extrabold text-ink-900 sm:text-2xl">사주 원국과 궁합</h2>
+          <h2 className="text-[18px] font-extrabold text-ink-900 sm:text-xl">사주 원국과 궁합</h2>
 
-          <div className="mt-5 space-y-5">
+          <div className="mt-3 space-y-3">
             {[me, them].map((p, idx) => (
               <div key={idx} className="card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -391,15 +329,15 @@ export default function ResultView() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-4 gap-2">
+                <div className="mt-3 grid grid-cols-4 gap-2">
                   {p.chart.pillars.map((pillar) => (
-                    <div key={pillar.key} className="rounded-xl border border-mist-200 bg-white p-2.5 text-center">
+                    <div key={pillar.key} className="rounded-lg border border-mist-200 bg-white p-2 text-center">
                       <p className="text-[9.5px] text-ink-400">{pillar.label}</p>
-                      <p className="mt-1 text-[19px] font-semibold text-ink-900">
+                      <p className="mt-0.5 text-[18px] font-semibold text-ink-900">
                         {pillar.stemName}
                         <span className="ml-0.5">{pillar.branchName}</span>
                       </p>
-                      <p className="text-[9.5px] tracking-widest text-ink-300">{pillar.hanja}</p>
+                      <p className="text-[9px] tracking-widest text-ink-300">{pillar.hanja}</p>
                       <div className="mt-1 flex justify-center gap-1">
                         <span className={`rounded px-1 py-0.5 text-[9px] ${ELEMENT_COLOR[pillar.stemElement]}`}>
                           {pillar.stemElement}
@@ -412,14 +350,14 @@ export default function ResultView() {
                   ))}
                 </div>
 
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
                     <p className="text-[10.5px] font-semibold text-ink-500">오행 분포</p>
-                    <div className="mt-2 grid grid-cols-5 gap-1.5">
+                    <div className="mt-1.5 grid grid-cols-5 gap-1.5">
                       {(['목', '화', '토', '금', '수'] as const).map((e) => (
                         <div key={e} className="text-center">
                           <div className="text-[10px] text-ink-400">{elementLabel(e)}</div>
-                          <div className="mt-1 flex h-14 items-end rounded-md bg-mist-50 p-1">
+                          <div className="mt-1 flex h-12 items-end rounded bg-mist-50 p-1">
                             <div
                               className={`w-full rounded-sm ${ELEMENT_FILL[e]}`}
                               style={{ height: `${Math.max(8, (p.chart.elements[e] / 8) * 100)}%` }}
@@ -432,7 +370,7 @@ export default function ResultView() {
                   </div>
                   <div>
                     <p className="text-[10.5px] font-semibold text-ink-500">십성 · 십이운성</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {p.chart.tenGods.map((g, i) => (
                         <span key={i} className="rounded-full bg-white px-2 py-1 text-[10px] text-ink-600 ring-1 ring-mist-200">
                           {g.pillar} {g.god}
@@ -444,39 +382,22 @@ export default function ResultView() {
                         </span>
                       ))}
                     </div>
-                    {showPremium ? (
-                      <div className="mt-3 space-y-2">
-                        <p className="text-[10.5px] font-semibold text-ink-500">신살</p>
-                        {p.chart.sinsal.length ? (
-                          p.chart.sinsal.map((s) => (
-                            <div key={s.name + s.where} className="rounded-lg bg-white px-2.5 py-2 ring-1 ring-mist-200">
-                              <p className="text-[10.5px] font-semibold text-olive-700">
-                                {s.name} <span className="font-normal text-ink-400">({s.where})</span>
-                              </p>
-                              <p className="mt-0.5 text-[10.5px] leading-4 text-ink-500">{s.note}</p>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-[10.5px] text-ink-400">두드러지는 신살은 없어요.</p>
-                        )}
-                      </div>
-                    ) : null}
                   </div>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 rounded-2xl border border-mist-200 bg-white/70 p-5">
+          <div className="mt-3 rounded-xl border border-mist-200 bg-white p-4">
             <div className="flex items-center justify-between">
               <p className="text-[12.5px] font-semibold text-ink-900">
                 배우자궁 {saju.dayRelation} · {saju.label}
               </p>
-              <span className="text-lg font-semibold text-olive-700">{saju.score}</span>
+              <span className="text-base font-semibold text-olive-700">{saju.score}</span>
             </div>
-            <p className="mt-2 text-[12px] leading-6 text-ink-600">{saju.summary}</p>
-            <ul className="mt-3 space-y-2">
-              {(showPremium ? saju.items : saju.items.slice(0, 2)).map((item, i) => (
+            <p className="mt-1.5 text-[12px] leading-6 text-ink-600">{saju.summary}</p>
+            <ul className="mt-2.5 space-y-1.5">
+              {saju.items.map((item, i) => (
                 <li key={i} className="flex gap-2 text-[11.5px] leading-5 text-ink-600">
                   <span
                     className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -489,30 +410,14 @@ export default function ResultView() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[10px] leading-4 text-ink-400">
-              사주는 전통 해석 자료입니다. 절기와 시간을 계산해 원국을 만들지만, 관계를 단정하지는 않습니다.
-            </p>
           </div>
         </section>
 
         {/* 조언 */}
-        <section className="rounded-3xl border border-mist-300 bg-olive-50 p-6 sm:p-8">
-          <div className="flex items-start gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={asset('/mascot-avatar.png')}
-              alt=""
-              width={400}
-              height={400}
-              className="h-16 w-16 shrink-0 rounded-full bg-white/70 ring-1 ring-olive-200 sm:h-[72px] sm:w-[72px]"
-            />
-            <div className="pt-1">
-              <p className="eyebrow">다음 단계</p>
-              <h2 className="mt-1.5 text-xl font-extrabold text-ink-900 sm:text-2xl">관계 발전을 위한 조언</h2>
-            </div>
-          </div>
-          <ul className="mt-4 space-y-2.5">
-            {result.advice.slice(0, 2).map((a, i) => (
+        <section className="rounded-2xl border border-mist-300 bg-olive-50 p-5 sm:p-6">
+          <h2 className="text-[17px] font-extrabold text-ink-900">관계 발전을 위한 조언</h2>
+          <ul className="mt-3 space-y-2">
+            {result.advice.map((a, i) => (
               <li key={i} className="flex gap-2.5 text-[12.5px] leading-6 text-ink-700">
                 <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-ink-900 text-[9px] font-bold text-white">
                   {i + 1}
@@ -521,152 +426,14 @@ export default function ResultView() {
               </li>
             ))}
           </ul>
-          {result.advice.length > 2 ? (
-            <p className="mt-3 text-[11px] text-ink-400">
-              {showPremium ? '나머지 조언은 위 프리미엄 리포트에 정리했어요.' : `추가 조언 ${result.advice.length - 2}개는 프리미엄 리포트에 있어요.`}
-            </p>
-          ) : null}
         </section>
 
-        {/* 프리미엄 */}
-        <section className="overflow-hidden rounded-[28px] border border-mist-200 bg-white">
-          <div className="border-b border-mist-200 bg-gradient-to-br from-mist-50 to-white p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold text-olive-700">정밀 리포트</p>
-                <h2 className="mt-2 text-xl font-extrabold text-ink-900 sm:text-2xl">
-                  정밀 리포트 미리보기
-                </h2>
-                <p className="mt-1.5 max-w-xl text-[12px] leading-6 text-ink-500">
-                  전체 10개 지표의 근거 문장, 상대의 연락 스타일, 사주 십성·신살 심층 해석, 다음에 취하면 좋을
-                  행동까지 확인할 수 있어요.
-                </p>
-              </div>
-              <span className="rounded-full bg-white/80 px-3 py-1.5 text-[10px] font-medium text-olive-700">
-                MVP 데모 · 결제 없이 열람
-              </span>
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8">
-            {showPremium ? (
-              <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl bg-white p-4 ring-1 ring-mist-200">
-                    <p className="text-[11px] font-semibold text-olive-700">상대의 연락 스타일</p>
-                    <p className="mt-1.5 text-[12px] leading-6 text-ink-600">
-                      {chat
-                        ? chat.metrics.find((m) => m.key === 'speed')?.detail
-                        : '대화를 추가하면 답장 속도·시간대를 바탕으로 상대의 연락 리듬을 분석합니다.'}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-white p-4 ring-1 ring-mist-200">
-                    <p className="text-[11px] font-semibold text-olive-700">나에게 보이는 특별한 행동</p>
-                    <p className="mt-1.5 text-[12px] leading-6 text-ink-600">
-                      {themType
-                        ? `${them.nickname}의 유형상 ${themType.flirting}`
-                        : '상대의 MBTI를 입력하면 유형별 호감 표현을 함께 볼 수 있어요.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-semibold text-ink-500">신호 상세 비교</p>
-                  <div className="mt-2 overflow-hidden rounded-2xl ring-1 ring-mist-200">
-                    <table className="w-full text-left text-[11.5px]">
-                      <thead className="bg-mist-100 text-[10.5px] text-ink-500">
-                        <tr>
-                          <th className="px-3 py-2 font-medium">지표</th>
-                          <th className="px-3 py-2 font-medium">측정</th>
-                          <th className="px-3 py-2 text-right font-medium">점수</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-mist-200 bg-white">
-                        {(chat?.metrics ?? []).map((m) => (
-                          <tr key={m.key} className={m.available ? '' : 'opacity-40'}>
-                            <td className="px-3 py-2 font-medium text-ink-800">{m.label}</td>
-                            <td className="px-3 py-2 text-ink-500">{m.value}</td>
-                            <td className="px-3 py-2 text-right font-semibold text-olive-700">{m.score}</td>
-                          </tr>
-                        ))}
-                        {!chat ? (
-                          <tr>
-                            <td colSpan={3} className="px-3 py-4 text-center text-ink-400">
-                              대화 데이터가 없어 지표를 계산하지 못했어요.
-                            </td>
-                          </tr>
-                        ) : null}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {premiumAdvice.length ? (
-                  <div>
-                    <p className="text-[11px] font-semibold text-ink-500">다음에 취하면 좋을 행동</p>
-                    <ul className="mt-2 space-y-2">
-                      {premiumAdvice.map((a, i) => (
-                        <li key={i} className="flex gap-2 rounded-xl bg-white p-3 text-[12px] leading-6 text-ink-600 ring-1 ring-mist-200">
-                          <span className="text-olive-700">→</span>
-                          {a}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {themType && meType ? (
-                  <div className="rounded-2xl bg-white p-4 ring-1 ring-mist-200">
-                    <p className="text-[11px] font-semibold text-olive-700">사주 60일주 심층</p>
-                    <p className="mt-1.5 text-[12px] leading-6 text-ink-600">
-                      {them.nickname}의 {them.ilju}일주는 ‘{themType.nickname}’의 표현 방식과 겹쳐 볼 때, {themType.contact}
-                    </p>
-                  </div>
-                ) : null}
-
-                <div className="flex flex-col items-start justify-between gap-3 rounded-2xl bg-olive-50 p-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-[11.5px] font-semibold text-ink-900">정식 출시 알림</p>
-                    <p className="mt-1 text-[11px] text-ink-500">
-                      AI 대화 정밀 분석 2,900원 · 종합 리포트 4,900원 · 월간 관계 분석 5,900원
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-white px-3 py-1.5 text-[10.5px] font-medium text-olive-700">
-                    결제 연동 준비 중
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  { name: 'AI 대화 정밀 분석', price: '2,900원', desc: '10개 지표 전체와 근거 문장' },
-                  { name: '사주·MBTI 종합 리포트', price: '4,900원', desc: '일주·십성·신살 심층 해석' },
-                  { name: '월간 관계 분석', price: '5,900원', desc: '관계 변화 추적과 월간 리포트' },
-                ].map((plan) => (
-                  <div key={plan.name} className="rounded-2xl border border-mist-200 bg-white/80 p-4">
-                    <p className="text-[11.5px] font-semibold text-ink-900">{plan.name}</p>
-                    <p className="mt-1 text-lg font-semibold text-olive-700">{plan.price}</p>
-                    <p className="mt-1 text-[10.5px] leading-4 text-ink-400">{plan.desc}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <button type="button" onClick={() => setShowPremium((v) => !v)} className="btn-primary">
-                {showPremium ? <LockIcon /> : null}
-                {showPremium ? '프리미엄 리포트 닫기' : '프리미엄 리포트 미리 열어보기'}
-              </button>
-              <span className="text-[10.5px] leading-5 text-ink-400">
-                데모용 열람입니다. 실제 결제는 이루어지지 않아요.
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-mist-200 bg-white/60 p-5">
+        <section className="border-t border-mist-200 pt-4">
           <p className="text-[11px] leading-5 text-ink-500">{result.disclaimer}</p>
-          <div className="mt-4 flex flex-wrap gap-3 print:hidden">
+          <div className="mt-3 flex flex-wrap gap-3 print:hidden">
+            <Link href="/test" className="text-[11px] font-medium text-olive-700 underline underline-offset-2">
+              다시 분석하기
+            </Link>
             <button
               type="button"
               onClick={() => {
@@ -679,9 +446,6 @@ export default function ResultView() {
             >
               저장된 분석 지우기
             </button>
-            <Link href="/test" className="text-[11px] font-medium text-olive-700 underline underline-offset-2">
-              다시 분석하기
-            </Link>
             <Link href="/privacy" className="text-[11px] font-medium text-ink-400 underline underline-offset-2">
               개인정보처리방침
             </Link>
