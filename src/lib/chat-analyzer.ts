@@ -729,7 +729,8 @@ export interface QuoteSignal {
   why: string;
 }
 
-const PLAYFUL = /(심심|놀아|놀자|놀아줘|재밌는 거|할 거 없|뭐 하고 놀|같이 놀|심심하다)/;
+const PLAYFUL = /(심심|놀아|놀자|같이 놀|놀아줘)/;
+const BORED = /(재밌는 거|할 거 없|뭐 하고 놀|뭐 할까|심심하지 않아)/;
 const MISSING = /(보고 ?싶|보고싶|생각났|생각나|그리워|보고싶다)/;
 const COMPLIMENT = /(예쁘|이쁘|귀엽|멋있|잘한다|대단|좋은데|좋아 보|센스)/;
 const DAILY = /(뭐 ?해|뭐하|밥은|밥 먹|잤어|자니|일어났|퇴근|집 갔)/;
@@ -748,6 +749,12 @@ const QUOTE_RULES: QuoteRule[] = [
     test: (t) => PLAYFUL.test(t),
     weight: 12,
     why: '"심심하다, 놀아줘"는 아무에게나 하는 말이 아니에요. 시간이 비면 제일 먼저 떠오르는 사람이 나라는 뜻이거든요.',
+  },
+  {
+    tag: '같이 놀자는 말',
+    test: (t) => BORED.test(t),
+    weight: 7,
+    why: '같이 뭐 하자는 말은 그 시간을 나에게 쓰겠다는 뜻이에요. 관심이 없으면 굳이 제안하지 않아요.',
   },
   {
     tag: '만남 제안',

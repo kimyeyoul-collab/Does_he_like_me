@@ -279,7 +279,7 @@ function PersonFields({
             </select>
           </div>
         ) : (
-          <p className="mt-1.5 text-[11px] leading-5 text-ink-400">몰라도 괜찮아요. 시주만 빼고 분석해요.</p>
+          <p className="mt-1.5 text-[11px] leading-5 text-ink-400">몰라도 괜찮아요. 그 항목만 빼고 볼게요.</p>
         )}
       </div>
     </div>

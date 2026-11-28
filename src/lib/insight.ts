@@ -169,8 +169,14 @@ const GROUP_COOL: Record<string, string> = {
   탐험가형: '함께하자는 제안이 사라지고 대화가 가벼운 잡담에서 멈춰요.',
 };
 
+/** 보고서 문장은 모두 해요체로 통일한다. */
+function soften(text: string): string {
+  return text.replace(/합니다\.$/, '해요.').replace(/습니다\.$/, '어요.').replace(/입니다\.$/, '이에요.');
+}
+
 const hasBatchim = (word: string): boolean => {
-  const last = word.trim().slice(-1);
+  const base = word.trim().replace(/[^\uAC00-\uD7A3]+$/, '');
+  const last = base.slice(-1);
   const code = last.charCodeAt(0);
   if (Number.isNaN(code)) return false;
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
@@ -226,13 +232,15 @@ export function buildHero(ctx: InsightContext): HeroView {
   const speed = metricOf(chat, 'speed');
 
   const headline =
-    score >= 75
-      ? `${themName} 쪽에서 먼저 움직이는 신호가 뚜렷해요`
-      : score >= 62
-        ? `호감은 있어요. 한 번만 더 확인하면 확실해져요`
-        : score >= 48
-          ? `지금은 반반이에요. 방향은 다음 한 걸음이 정해요`
-          : `아직은 신호가 약해요. 물러서서 지켜볼 때예요`;
+    chat && chat.score - score >= 12 && score >= 45 && score < 75
+      ? `대화는 뜨거운데, 아직 확신은 이른 단계예요`
+      : score >= 75
+        ? `${themName} 쪽에서 먼저 움직이는 신호가 뚜렷해요`
+        : score >= 62
+          ? `호감은 있어요. 한 번만 더 확인하면 확실해져요`
+          : score >= 48
+            ? `지금은 반반이에요. 방향은 다음 한 걸음이 정해요`
+            : `아직은 신호가 약해요. 물러서서 지켜볼 때예요`;
 
   const parts: string[] = [];
   if (chat) {
@@ -303,7 +311,7 @@ export function buildThemProfile(ctx: InsightContext): ThemProfileView {
     ? {
         code: themType.code,
         name: themType.nickname,
-        line: themType.summary,
+        line: soften(themType.summary),
       }
     : null;
 
@@ -320,7 +328,7 @@ export function buildThemProfile(ctx: InsightContext): ThemProfileView {
     .join(' ');
 
   const approach = themType
-    ? `${themType.contact} ${themType.flirting}`
+    ? `${soften(themType.contact)} ${soften(themType.flirting)}`
     : '이 사람은 확인되지 않은 감정을 먼저 꺼내지 않는 편이에요. 말보다 행동으로 확인해 주면 마음이 열려요.';
 
   const headline = themType
@@ -497,7 +505,7 @@ export function buildPlan(ctx: InsightContext): PlanView {
 
   actions.push(
     first
-      ? `가장 좋은 날은 ${first.label}이에요. 이날은 ${first.why.replace(/\.$/, '')} ${first.tip} 다음 후보로는 ${dates
+      ? `가장 좋은 날은 ${first.label}이에요. 이날은 ${first.why} ${first.tip} 다음 후보로는 ${dates
           .slice(1)
           .map((d) => d.label)
           .join(', ')}도 좋아요.`

@@ -14,6 +14,13 @@ const LEVEL_BAR: Record<string, string> = {
   low: 'bg-mist-300',
 };
 
+/** 받침에 맞춰 조사를 고른다. */
+function withJosa(word: string, withBatchim: string, without: string): string {
+  const code = word.trim().slice(-1).charCodeAt(0);
+  const hasBatchim = code >= 0xac00 && code <= 0xd7a3 ? (code - 0xac00) % 28 !== 0 : false;
+  return `${word}${hasBatchim ? withBatchim : without}`;
+}
+
 function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
   return (
     <div className="rounded-2xl border border-mist-200 bg-white px-4 py-3.5">
@@ -156,7 +163,7 @@ export default function ResultView() {
       <section className="border-b border-mist-200 py-9 sm:py-11">
         <SectionHead
           index="2"
-          title={`${them.nickname}는 어떤 사람인가`}
+          title={`${withJosa(them.nickname, '은', '는')} 어떤 사람인가`}
           caption="MBTI와 타고난 기질을 하나로 엮어서 읽었어요."
         />
 
