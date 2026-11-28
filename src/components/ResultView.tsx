@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  AnalysisResult,
-  TestPayload,
-  analyze,
-  clearLocal,
-  loadResult,
-} from '@/lib/analyze';
-import { CHAT_SAMPLES } from '@/lib/samples';
+import { AnalysisResult, clearLocal, loadResult } from '@/lib/analyze';
 import { MBTI_TYPES } from '@/lib/mbti';
 import { elementLabel } from '@/lib/saju';
 import { asset } from '@/lib/site';
@@ -31,52 +24,6 @@ const ELEMENT_FILL: Record<string, string> = {
   금: 'bg-ink-300',
   수: 'bg-sage-700',
 };
-
-function buildSample(): AnalysisResult {
-  const sample = CHAT_SAMPLES[0];
-  const payload: TestPayload = {
-    version: 1,
-    createdAt: Date.now(),
-    me: {
-      nickname: '도윤',
-      gender: '남성',
-      mbti: 'ENFP',
-      calendar: 'solar',
-      year: 1999,
-      month: 3,
-      day: 14,
-      intercalation: false,
-      hourKnown: true,
-      hour: 8,
-      minute: 30,
-      region: '서울',
-    },
-    them: {
-      nickname: '하린',
-      gender: '여성',
-      mbti: 'INTJ',
-      calendar: 'solar',
-      year: 1998,
-      month: 7,
-      day: 22,
-      intercalation: false,
-      hourKnown: false,
-      hour: 12,
-      minute: 0,
-      region: '서울',
-    },
-    situation: {
-      relation: '썸 타는 중',
-      initiator: '상대가 먼저',
-      meetings: '2~3회',
-      behaviors: ['remembers', 'meetup', 'attention', 'reactions'],
-      question: '그냥 친절한 건지, 나에게 관심이 있는 건지 궁금해요.',
-    },
-    chat: { raw: sample.raw, myName: sample.me, maskNames: true },
-    consent: true,
-  };
-  return analyze(payload);
-}
 
 function Bar({ value, label }: { value: number; label?: string }) {
   return (
@@ -106,7 +53,6 @@ export default function ResultView() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [showPremium, setShowPremium] = useState(false);
-  const [isSample, setIsSample] = useState(false);
 
   useEffect(() => {
     setResult(loadResult());
@@ -136,30 +82,33 @@ export default function ResultView() {
 
   if (!result) {
     return (
-      <div className="container-page max-w-2xl py-20 text-center">
-        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-olive-100 text-olive-700">
-          <LockIcon />
-        </div>
-        <h1 className="mt-6 text-2xl font-extrabold text-ink-900">아직 저장된 리포트가 없어요</h1>
+      <div className="container-page max-w-xl py-16 text-center sm:py-24">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={asset('/mascot-avatar.png')}
+          alt=""
+          width={400}
+          height={400}
+          className="mx-auto h-20 w-20 rounded-full bg-olive-50 ring-1 ring-mist-200"
+        />
+        <h1 className="mt-6 text-[24px] font-extrabold tracking-tightest text-ink-900 sm:text-[28px]">
+          아직 만든 리포트가 없어요
+        </h1>
         <p className="mx-auto mt-3 max-w-md text-[13.5px] leading-7 text-ink-500">
-          정보를 입력하고 대화를 추가하면 호감 신호 리포트를 만들 수 있어요. 먼저 샘플 결과로 분위기를 확인해
-          볼 수도 있습니다.
+          두 사람의 별명과 생년월일만 있으면 2분 안에 호감도 리포트를 만들 수 있어요. 카톡 대화는 넣지 않아도
+          됩니다.
         </p>
-        <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
-          <Link href="/test" className="btn-primary">
-            내 호감도 분석하기
+        <div className="mt-7">
+          <Link href="/test" className="btn-primary w-full !py-[17px] sm:w-auto sm:min-w-[260px]">
+            호감도 테스트 시작
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </Link>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => {
-              setResult(buildSample());
-              setIsSample(true);
-            }}
-          >
-            샘플 결과 미리보기
-          </button>
         </div>
+        <p className="mt-4 text-[11.5px] leading-5 text-ink-400">
+          리포트는 이 기기에만 저장돼요. 앞서 만든 결과가 있다면 같은 브라우저에서 다시 열어 주세요.
+        </p>
       </div>
     );
   }
@@ -171,12 +120,6 @@ export default function ResultView() {
 
   return (
     <div className="pb-24">
-      {isSample ? (
-        <div className="card-matte-dark py-2 text-center text-[11px] font-medium text-white">
-          샘플 리포트를 보고 있어요 · 실제 분석을 하려면 정보를 입력해 주세요
-        </div>
-      ) : null}
-
       {/* 리포트 헤더 */}
       <section className="border-b border-mist-200 bg-white">
         <div className="container-page py-10 sm:py-16">

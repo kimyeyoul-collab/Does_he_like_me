@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import SectionHeading from '@/components/SectionHeading';
 import FaqAccordion from '@/components/FaqAccordion';
-import ScoreRing from '@/components/ScoreRing';
 import { JsonLd } from '@/components/JsonLd';
 import { FAQ_HOME } from '@/lib/faq';
 import { MBTI_TYPES } from '@/lib/mbti';
@@ -60,8 +59,8 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div className="container-page relative grid gap-14 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:pb-24">
           <div>
-            <div className="flex max-w-[460px] items-end justify-between gap-3 sm:max-w-[520px] sm:gap-6 lg:max-w-none">
-              <h1 className="text-[40px] font-extrabold leading-[1.14] tracking-tightest text-ink-900 sm:text-[58px] lg:text-[62px]">
+            <div className="flex max-w-[460px] items-end justify-between gap-3 sm:max-w-[520px] sm:gap-6 lg:max-w-none lg:justify-start lg:gap-6">
+              <h1 className="w-fit text-[40px] font-extrabold leading-[1.14] tracking-tightest text-ink-900 sm:text-[58px] lg:text-[62px]">
                 걔가 나를
                 <br />
                 좋아할까?
@@ -83,20 +82,20 @@ export default function HomePage() {
               <br className="hidden sm:block" /> 세 가지를 겹쳐서 지금의 마음을 확인합니다.
             </p>
 
-            <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-              <Link href="/test" className="btn-primary w-full !py-4 sm:w-auto !px-7">
+            <div className="mt-8">
+              <Link
+                href="/test"
+                className="btn-primary w-full !px-8 !py-[18px] text-[15.5px] sm:w-auto sm:min-w-[280px]"
+              >
                 호감도 테스트 시작
-                <Arrow />
-              </Link>
-              <Link href="/analysis/result" className="btn-ghost w-full sm:w-auto">
-                결과 예시 보기
+                <Arrow className="h-[18px] w-[18px]" />
               </Link>
             </div>
             <p className="mt-4 text-[12px] text-ink-400">
               두 사람 정보만 있으면 2분 · 회원가입 없이 무료
             </p>
 
-            <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-mist-200 pt-6">
+            <dl className="mt-9 hidden max-w-md grid-cols-3 gap-4 border-t border-mist-200 pt-6 sm:grid">
               {[
                 ['10가지', '대화 분석 지표'],
                 ['60갑자', '일주별 해석'],
@@ -110,7 +109,7 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* 리포트 예시 카드 + 마스코트 */}
+          {/* 3가지 안내 카드 + 마스코트 */}
           <div className="relative mx-auto w-full max-w-[430px]">
             <div className="-mb-3 flex justify-center sm:-mb-4 lg:justify-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,64 +118,62 @@ export default function HomePage() {
                 alt="편지를 든 검은 고양이 마스코트"
                 width={800}
                 height={800}
-                className="h-[186px] w-auto select-none drop-shadow-[0_18px_24px_rgba(17,18,20,0.18)] sm:h-[220px] lg:h-[248px]"
+                className="h-[176px] w-auto select-none drop-shadow-[0_18px_24px_rgba(17,18,20,0.18)] sm:h-[208px] lg:h-[236px]"
               />
             </div>
             <div className="relative rounded-[28px] border border-mist-200 bg-white p-6 shadow-card sm:p-7">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold text-olive-700">분석 예시</p>
-                  <p className="mt-1.5 text-[18px] font-extrabold tracking-tightest text-ink-900">
-                    지윤 <span className="text-olive-500">♥</span> 도현
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] font-semibold text-olive-700">이렇게 하면 끝나요</p>
                 <span className="rounded-full bg-mist-100 px-2.5 py-1 text-[10.5px] font-semibold text-ink-500">
-                  대화 포함
+                  3가지 한눈에 보기
                 </span>
               </div>
+              <h2 className="mt-2.5 text-[19px] font-extrabold tracking-tightest text-ink-900">
+                세 단계면 리포트가 나와요
+              </h2>
 
-              <div className="mt-6 flex items-center gap-5">
-                <ScoreRing value={73} size={126} stroke={8} label="호감도" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-bold leading-6 text-ink-900">호감 신호가 꽤 보여요</p>
-                  <p className="mt-1.5 text-[11.5px] leading-5 text-ink-500">
-                    먼저 묻는 질문과 대화를 잇는 태도가 보여요.
-                  </p>
-                  <div className="mt-3.5 space-y-2">
-                    {[
-                      ['대화 패턴', 78],
-                      ['실제 행동', 82],
-                      ['사주 궁합', 68],
-                    ].map(([label, v]) => (
-                      <div key={label as string} className="flex items-center gap-2">
-                        <span className="w-14 text-[10px] text-ink-400">{label}</span>
-                        <span className="h-1 flex-1 overflow-hidden rounded-full bg-mist-200">
-                          <span className="block h-full rounded-full bg-olive-600" style={{ width: `${v}%` }} />
-                        </span>
-                        <span className="tnum w-6 text-right text-[10px] font-semibold text-ink-600">{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 space-y-2.5 border-t border-mist-200 pt-4">
+              <ol className="mt-5 space-y-4">
                 {[
-                  ['기억', '“지난주에 준비한다고 했잖아”'],
-                  ['만남', '“토요일 11시 어때?”'],
-                ].map(([tag, quote]) => (
-                  <div key={tag} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 shrink-0 rounded bg-olive-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-olive-700">
-                      {tag}
+                  {
+                    no: '1',
+                    title: '두 사람 기본 정보',
+                    desc: '별명과 생년월일, MBTI만 넣으면 돼요. 30초면 충분해요.',
+                    chip: '필수',
+                  },
+                  {
+                    no: '2',
+                    title: '카톡 대화 올리기',
+                    desc: 'TXT 파일을 올리거나 복사해서 붙여넣기만. 없어도 결과를 볼 수 있어요.',
+                    chip: '선택',
+                  },
+                  {
+                    no: '3',
+                    title: '호감도 점수 · 근거 리포트',
+                    desc: '점수와 함께 실제 대화 문장을 근거로 보여 드려요.',
+                    chip: '결과',
+                  },
+                ].map((s) => (
+                  <li key={s.no} className="flex items-start gap-3">
+                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-olive-50 text-[12px] font-bold text-olive-800">
+                      {s.no}
                     </span>
-                    <p className="text-[11.5px] leading-5 text-ink-600">{quote}</p>
-                  </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-[13.5px] font-bold text-ink-900">{s.title}</p>
+                        <span className="rounded-full bg-mist-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-ink-500">
+                          {s.chip}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11.5px] leading-5 text-ink-500">{s.desc}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
+
+              <p className="mt-5 border-t border-mist-200 pt-4 text-[10.5px] leading-5 text-ink-400">
+                회원가입 없이 무료 · 대화 원문은 기기 안에서만 처리돼요
+              </p>
             </div>
-            <p className="mt-4 text-center text-[10.5px] text-ink-400">
-              실제 결과 화면을 요약한 예시입니다 · 점수는 참고 지표
-            </p>
           </div>
         </div>
       </section>
@@ -273,8 +270,8 @@ export default function HomePage() {
             },
             {
               no: '02',
-              title: '실제 대화 추가',
-              desc: '카카오톡 TXT 업로드 또는 붙여넣기. 샘플 대화로 먼저 해볼 수도 있어요.',
+              title: '카톡 대화 넣기',
+              desc: '카카오톡 TXT 파일을 올리거나 복사해서 붙여넣기만 하면 돼요. 대화가 없어도 기본 분석으로 결과를 볼 수 있어요.',
               chip: '선택',
             },
             {
@@ -374,79 +371,48 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CHAT EXAMPLE */}
+      {/* 대화 분석 안내 */}
       <section className="container-page pt-20">
-        <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-          <div>
-            <p className="eyebrow">대화 분석</p>
-            <h2 className="mt-3 text-[26px] font-extrabold leading-[1.32] tracking-tightest text-ink-900 sm:text-[32px]">
-              “좋아하는 것 같기도 하고”
-              <br />
-              이제 문장으로 확인하세요
-            </h2>
-            <p className="mt-4 text-[14px] leading-7 text-ink-500">
-              카톡 대화에서 선톡 방향, 답장 속도, 질문, 대화 지속성, 기억력, 만남 제안까지 10가지 지표를
-              계산합니다. 결과에는 추측이 아니라 실제 문장이 근거로 붙어요.
-            </p>
-            <ul className="mt-6 space-y-2.5">
-              {['선톡 비율과 답장 속도 변화', '질문 빈도와 대화 지속성', '이전 대화를 기억하는 표현', '만남 제안의 구체성'].map(
-                (item) => (
-                  <li key={item} className="flex items-center gap-2.5 text-[13px] text-ink-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-olive-600" />
+        <div className="rounded-[28px] border border-mist-200 bg-mist-50 p-7 sm:p-10">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <div>
+              <p className="eyebrow">대화 분석</p>
+              <h2 className="mt-3 text-[26px] font-extrabold leading-[1.32] tracking-tightest text-ink-900 sm:text-[32px]">
+                “좋아하는 것 같기도 하고”
+                <br />
+                이제 문장으로 확인하세요
+              </h2>
+              <p className="mt-4 text-[14px] leading-7 text-ink-500">
+                카톡 대화를 넣으면 선톡 방향, 답장 속도, 질문, 대화 지속성, 기억력, 만남 제안까지 10가지 지표를
+                계산합니다. 결과에는 추측 대신 실제 대화 문장이 근거로 붙어요.
+              </p>
+            </div>
+            <div>
+              <ul className="grid gap-2.5 sm:grid-cols-2">
+                {[
+                  '선톡 비율',
+                  '답장 속도 변화',
+                  '질문 빈도',
+                  '대화 지속성',
+                  '이전 대화 기억',
+                  '만남 제안의 구체성',
+                ].map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-[12.5px] text-ink-700 ring-1 ring-mist-200"
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
                     {item}
                   </li>
-                ),
-              )}
-            </ul>
-            <Link
-              href="/dating-guide/kakao-signals"
-              className="mt-7 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-900"
-            >
-              카톡 호감 신호 12가지 읽기
-              <Arrow className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="rounded-[26px] border border-mist-200 bg-white p-5 shadow-card sm:p-7">
-            <div className="flex items-center justify-between border-b border-mist-200 pb-3">
-              <p className="text-[11.5px] font-semibold text-ink-700">카카오톡 대화 분석 예시</p>
-              <span className="text-[10px] text-ink-400">이름 가림 적용</span>
-            </div>
-            <div className="mt-4 space-y-2.5">
-              <div className="flex justify-start">
-                <div className="max-w-[80%] rounded-2xl rounded-tl-md bg-mist-100 px-4 py-2.5 text-[12.5px] leading-6 text-ink-700">
-                  오늘 발표 있었다며
-                  <br />
-                  어떻게 됐어?
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <div className="max-w-[80%] rounded-2xl rounded-tr-md bg-ink-900 px-4 py-2.5 text-[12.5px] leading-6 text-white">
-                  ㅋㅋ 기억하고 있었어? 무사히 끝났어
-                </div>
-              </div>
-              <div className="flex justify-start">
-                <div className="max-w-[80%] rounded-2xl rounded-tl-md bg-mist-100 px-4 py-2.5 text-[12.5px] leading-6 text-ink-700">
-                  당연히 기억하지, 지난주에 계속 준비한다고 했잖아
-                  <br />
-                  커피라도 사줄라고
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-2 rounded-2xl bg-olive-50 p-4">
-              <p className="text-[10.5px] font-semibold text-olive-800">포착된 신호</p>
-              {[
-                ['이전 대화 기억', '“지난주에 준비한다고 했잖아”'],
-                ['먼저 다가가는 제안', '“커피라도 사줄라고”'],
-              ].map(([t, q]) => (
-                <div key={t} className="flex items-start gap-2">
-                  <span className="mt-0.5 shrink-0 rounded bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-olive-700">
-                    {t}
-                  </span>
-                  <p className="text-[11px] leading-5 text-ink-600">{q}</p>
-                </div>
-              ))}
+                ))}
+              </ul>
+              <Link
+                href="/dating-guide/kakao-signals"
+                className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-900"
+              >
+                카톡 호감 신호 12가지 읽기
+                <Arrow className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </div>
         </div>

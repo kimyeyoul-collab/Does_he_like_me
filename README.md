@@ -56,8 +56,8 @@ Settings → Pages → Source를 **GitHub Actions**로 바꾸는 방식으로 �
 
 | 경로 | 내용 |
 | --- | --- |
-| `/` | 히어로, 분석 3단계, MBTI·사주 하이라이트, 대화 분석 예시, FAQ, CTA |
-| `/test` | 4단계 입력(나 → 상대 → 관계/상황 → 대화), 샘플 대화 3종, TXT 업로드, 붙여넣기, 화자 선택, 이름 마스킹 |
+| `/` | 히어로(단일 CTA·3가지 안내 카드), 리포트 구성, 진행 순서, MBTI·사주 하이라이트, 대화 분석 지표, FAQ, CTA |
+| `/test` | 3단계 입력(두 사람 정보 → 카톡 대화(선택) → 결과), 년/월/일 선택, MBTI 4×4 그리드, TXT 업로드·붙여넣기, 카톡 내보내기 안내, 대화 없이 바로 결과 |
 | `/analysis/result` | LOVE SIGNAL SCORE, 신뢰도, 4영역 점수, 긍정·주의 신호, 대화 10지표, MBTI·사주 원국, 조언, 프리미엄 미리보기 (noindex) |
 | `/mbti`, `/mbti/[type]` | 16유형 전체 · 유형별 성향/호감 행동 11가지/연락/플러팅/질투/관심 변화/주의점 |
 | `/saju`, `/saju/[ilju]` | 60갑자 전체 · 일주별 성격/연애/호감 표현/연락/장점/주의/잘 맞는 일주 |
@@ -105,7 +105,8 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
   - 일주는 KARI 기준 음양력 라이브러리의 간지와 12개 표본 대조 일치
   - 2026-11-28 → `병오년 기해월 병오일`로 외부 만세력(사주길·12zi 등)과 일치
 - Playwright (데스크톱 1280×900, 모바일 390×844)
-  - 홈, `/test` 4단계 입력 → 샘플 대화 → `/analysis/result` 생성 확인
+  - 홈, `/test` 3단계 입력 → TXT 대화 → `/analysis/result` 생성 확인
+  - 모바일 상단 탭 3개(호감도 테스트·연애 가이드·자주 묻는 질문) 잘림/가로 스크롤 없음
   - `/mbti/intj/`, `/saju/gapja/`, `/dating-guide/kakao-signals/`, `/faq/`, `/privacy/` 접속 확인
   - 대화 없이 분석 → 참고 지수 모드 / 대화 없음 안내 확인
   - 프리미엄 리포트 미리보기 토글 확인
@@ -119,7 +120,7 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 - **토큰 위치**: `tailwind.config.ts`의 `ink / olive / mist / sand / clay / khaki / sage`, 공통 클래스는 `src/app/globals.css`(`.container-page`, `.eyebrow`, `.card`, `.btn-primary`(블랙 알약), `.btn-ghost`, `.btn-chip`, `.field-input`).
 - **매트 클레이 3D**: 유광 유리 대신 보송한 세라믹/클레이 입체감. `.btn-primary`·`.btn-ghost`·`.btn-chip-active`가 기본으로 쓰고, 큰 다크 판에는 `.card-matte-dark`, 작은 다크 배지에는 `.badge-matte-dark`, 흰 알약에는 `.btn-matte-light`를 붙입니다(그라데이션 + 안쪽 하이라이트/음영 + 부드러운 외곽 그림자).
 - **카피 원칙**: 영문 템플릿 라벨(`LOVE SIGNAL REPORT` 등)과 장식 이모지를 쓰지 않고, 짧은 한국어 라벨로만 표기합니다.
-- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로에서 리포트 예시 카드 위에 큼직하게 서 있고, 결과·테스트 페이지에서는 `public/mascot-avatar.png`(머리 크롭)를 64~72px 원형 아바타로 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다. 공유 미리보기(`public/og-image.png`)에도 마스코트를 포함했고, 파비콘도 같은 팔레트입니다.
+- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로에서 '3가지 한눈에 보기' 안내 카드 위에 큼직하게 서 있고, 결과·테스트 페이지에서는 `public/mascot-avatar.png`(머리 크롭)를 64~72px 원형 아바타로 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다. 공유 미리보기(`public/og-image.png`)에도 마스코트를 포함했고, 파비콘도 같은 팔레트입니다.
 - **마스코트 v3**: 헤더 로고는 목도리·몸통을 뺀 머리만 크롭한 `public/mascot-head.png`(512×512, `python3 scripts/make-mascot-head.py`), 홈 히어로 제목 오른쪽에는 턱을 괴고 고민하는 다른 자세의 고양이 `public/mascot-curious.png`(600×600, `python3 scripts/make-mascot-v3.py` · 원본 `downloads/char-cat-pose2.png`)를 씁니다. 둘 다 흰 배경을 고정밀 알파 역산으로 투명화한 PNG입니다.
 
 ## 디렉터리

@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BEHAVIORS,
-  Gender,
   INITIATORS,
   Initiator,
   MEETINGS,
@@ -20,12 +19,11 @@ import {
 } from '@/lib/analyze';
 import { REGIONS } from '@/lib/saju';
 import { MBTI_TYPES } from '@/lib/mbti';
-import { CHAT_SAMPLES } from '@/lib/samples';
 import { parseChat, ParsedChat } from '@/lib/chat-analyzer';
 import { asset } from '@/lib/site';
 
-const STEPS = ['나의 정보', '상대방 정보', '관계와 상황', '실제 대화'];
-const STEP_SHORT = ['나', '상대', '관계', '대화'];
+const STEPS = ['두 사람 정보', '카톡 대화', '결과 확인'];
+const STEP_SHORT = ['정보', '대화', '결과'];
 
 function defaultPerson(nickname = ''): PersonInput {
   return {
@@ -44,19 +42,11 @@ function defaultPerson(nickname = ''): PersonInput {
   };
 }
 
-const GENDERS: Gender[] = ['선택 안 함', '여성', '남성', '기타'];
+const YEARS = Array.from({ length: 2015 - 1930 + 1 }, (_, i) => 2015 - i);
 
-function dateParts(p: PersonInput): string {
-  if (!p.year || !p.month || !p.day) return '';
-  const mm = String(p.month).padStart(2, '0');
-  const dd = String(p.day).padStart(2, '0');
-  return `${p.year}-${mm}-${dd}`;
-}
-
-function parseDateParts(value: string): { year: number; month: number; day: number } | null {
-  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  return { year: +m[1], month: +m[2], day: +m[3] };
+function daysInMonth(year: number, month: number): number {
+  if (!year || !month) return 31;
+  return new Date(year, month, 0).getDate();
 }
 
 function Chip({
@@ -85,59 +75,133 @@ function Chip({
 function PersonFields({
   person,
   onChange,
+  badge,
   title,
   hint,
+  idPrefix,
 }: {
   person: PersonInput;
   onChange: (next: PersonInput) => void;
+  badge: string;
   title: string;
   hint: string;
+  idPrefix: string;
 }) {
   const set = (patch: Partial<PersonInput>) => onChange({ ...person, ...patch });
+  const maxDay = daysInMonth(person.year, person.month);
 
   return (
-    <div className="space-y-7">
-      <div>
-        <h3 className="text-xl font-extrabold text-ink-900">{title}</h3>
-        <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">{hint}</p>
+    <div id={`${idPrefix}-card`} className="rounded-2xl border border-mist-200 bg-white p-5 sm:p-6">
+      <div className="flex items-center gap-2">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">
+          {badge}
+        </span>
+        <h3 className="text-[16px] font-extrabold tracking-tight text-ink-900">{title}</h3>
+      </div>
+      <p className="mt-1.5 text-[11.5px] leading-5 text-ink-500">{hint}</p>
+
+      {/* 별명 */}
+      <div className="mt-5">
+        <label className="field-label" htmlFor={`${idPrefix}-nick`}>
+          별명 <span className="font-normal text-ink-400">(실명은 넣지 않아도 돼요)</span>
+        </label>
+        <input
+          id={`${idPrefix}-nick`}
+          className="field-input"
+          value={person.nickname}
+          maxLength={12}
+          placeholder="예: 지윤, 그 사람"
+          onChange={(e) => set({ nickname: e.target.value })}
+        />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label className="field-label" htmlFor={`${title}-nick`}>
-            별명 <span className="font-normal text-ink-400">(실명은 넣지 않아도 돼요)</span>
-          </label>
-          <input
-            id={`${title}-nick`}
-            className="field-input"
-            value={person.nickname}
-            maxLength={12}
-            placeholder="예: 지윤, 그 사람"
-            onChange={(e) => set({ nickname: e.target.value })}
-          />
-        </div>
-        <div>
-          <span className="field-label">성별 (선택)</span>
-          <div className="flex flex-wrap gap-2">
-            {GENDERS.map((g) => (
-              <Chip key={g} active={person.gender === g} onClick={() => set({ gender: g })}>
-                {g}
+      {/* 생년월일 */}
+      <div className="mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="field-label !mb-0">생년월일</span>
+          <div className="flex items-center gap-1.5">
+            <Chip active={person.calendar === 'solar'} onClick={() => set({ calendar: 'solar' })} className="!px-3 !py-1.5 text-[12px]">
+              양력
+            </Chip>
+            <Chip active={person.calendar === 'lunar'} onClick={() => set({ calendar: 'lunar' })} className="!px-3 !py-1.5 text-[12px]">
+              음력
+            </Chip>
+            {person.calendar === 'lunar' ? (
+              <Chip
+                active={person.intercalation}
+                onClick={() => set({ intercalation: !person.intercalation })}
+                className="!px-3 !py-1.5 text-[12px]"
+              >
+                윤달
               </Chip>
-            ))}
+            ) : null}
           </div>
         </div>
+        <div className="mt-2 grid grid-cols-[1.35fr_1fr_1fr] gap-2">
+          <select
+            aria-label={`${title} 출생 연도`}
+            className={`field-input !px-2 text-center text-[14px] ${person.year ? '' : 'text-ink-400'}`}
+            value={person.year}
+            onChange={(e) => {
+              const year = Number(e.target.value);
+              const day = person.day && person.day > daysInMonth(year, person.month) ? 0 : person.day;
+              set({ year, day });
+            }}
+          >
+            <option value={0}>년도</option>
+            {YEARS.map((y) => (
+              <option key={y} value={y}>
+                {y}년
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={`${title} 출생 월`}
+            className={`field-input !px-2 text-center text-[14px] ${person.month ? '' : 'text-ink-400'}`}
+            value={person.month}
+            onChange={(e) => {
+              const month = Number(e.target.value);
+              const day = person.day && person.day > daysInMonth(person.year, month) ? 0 : person.day;
+              set({ month, day });
+            }}
+          >
+            <option value={0}>월</option>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>
+                {m}월
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={`${title} 출생 일`}
+            className={`field-input !px-2 text-center text-[14px] ${person.day ? '' : 'text-ink-400'}`}
+            value={person.day}
+            onChange={(e) => set({ day: Number(e.target.value) })}
+          >
+            <option value={0}>일</option>
+            {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d}일
+              </option>
+            ))}
+          </select>
+        </div>
+        {person.calendar === 'lunar' ? (
+          <p className="mt-1.5 text-[11px] text-ink-400">음력은 양력으로 바꿔서 계산해요.</p>
+        ) : null}
       </div>
 
-      <div>
+      {/* MBTI */}
+      <div className="mt-5">
         <span className="field-label">MBTI</span>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           {MBTI_TYPES.map((t) => (
             <button
               key={t.code}
               type="button"
               onClick={() => set({ mbti: t.code })}
               aria-pressed={person.mbti === t.code}
-              className={`rounded-xl border px-1 py-2 text-[12px] font-semibold transition ${
+              className={`rounded-lg border py-2 text-[12px] font-semibold transition ${
                 person.mbti === t.code
                   ? 'border-ink-900 bg-ink-900 text-white'
                   : 'border-mist-200 bg-white text-ink-700 hover:border-olive-300'
@@ -150,64 +214,36 @@ function PersonFields({
         <button
           type="button"
           onClick={() => set({ mbti: '' })}
-          className={`mt-2 text-[11.5px] font-medium ${
-            person.mbti === '' ? 'text-olive-700 underline underline-offset-2' : 'text-ink-400 hover:text-ink-700'
+          aria-pressed={person.mbti === ''}
+          className={`mt-1.5 w-full rounded-lg border py-2 text-[12px] transition ${
+            person.mbti === ''
+              ? 'border-ink-300 bg-mist-100 font-semibold text-ink-700'
+              : 'border-dashed border-mist-300 bg-white text-ink-400 hover:text-ink-700'
           }`}
         >
-          MBTI를 잘 모르겠어요
+          모름
         </button>
       </div>
 
-      <div>
-        <span className="field-label">생년월일</span>
-        <div className="flex gap-2">
-          <Chip active={person.calendar === 'solar'} onClick={() => set({ calendar: 'solar' })}>
-            양력
-          </Chip>
-          <Chip active={person.calendar === 'lunar'} onClick={() => set({ calendar: 'lunar' })}>
-            음력
-          </Chip>
-          {person.calendar === 'lunar' ? (
-            <Chip active={person.intercalation} onClick={() => set({ intercalation: !person.intercalation })}>
-              윤달
+      {/* 출생시간 */}
+      <div className="mt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="field-label !mb-0">출생시간</span>
+          <div className="flex items-center gap-1.5">
+            <Chip active={person.hourKnown} onClick={() => set({ hourKnown: true })} className="!px-3 !py-1.5 text-[12px]">
+              알아요
             </Chip>
-          ) : null}
-        </div>
-        <input
-          type="date"
-          min="1900-01-01"
-          max="2050-12-31"
-          value={dateParts(person)}
-          onChange={(e) => {
-            const parsed = parseDateParts(e.target.value);
-            if (parsed) set(parsed);
-            else set({ year: 0, month: 0, day: 0 });
-          }}
-          className="field-input mt-3"
-        />
-        {person.calendar === 'lunar' ? (
-          <p className="mt-1.5 text-[11px] text-ink-400">
-            음력 날짜는 한국천문연구원 기준으로 양력 변환 후 사주를 계산해요.
-          </p>
-        ) : null}
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <span className="field-label">출생시간</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip active={person.hourKnown} onClick={() => set({ hourKnown: true })}>
-              시간을 알아요
-            </Chip>
-            <Chip active={!person.hourKnown} onClick={() => set({ hourKnown: false })}>
+            <Chip active={!person.hourKnown} onClick={() => set({ hourKnown: false })} className="!px-3 !py-1.5 text-[12px]">
               모름
             </Chip>
           </div>
-          {person.hourKnown ? (
-            <div className="mt-3 flex items-center gap-2">
+        </div>
+        {person.hourKnown ? (
+          <div className="mt-2 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
               <select
-                aria-label="출생 시"
-                className="field-input"
+                aria-label={`${title} 출생 시`}
+                className="field-input !px-2 text-center text-[14px]"
                 value={person.hour}
                 onChange={(e) => set({ hour: Number(e.target.value) })}
               >
@@ -218,8 +254,8 @@ function PersonFields({
                 ))}
               </select>
               <select
-                aria-label="출생 분"
-                className="field-input"
+                aria-label={`${title} 출생 분`}
+                className="field-input !px-2 text-center text-[14px]"
                 value={person.minute}
                 onChange={(e) => set({ minute: Number(e.target.value) })}
               >
@@ -230,29 +266,22 @@ function PersonFields({
                 ))}
               </select>
             </div>
-          ) : (
-            <p className="mt-2 text-[11px] leading-5 text-ink-400">시주를 제외한 세 기둥으로 분석해요.</p>
-          )}
-        </div>
-
-        <div>
-          <label className="field-label" htmlFor={`${title}-region`}>
-            출생지역
-          </label>
-          <select
-            id={`${title}-region`}
-            className="field-input"
-            value={person.region}
-            onChange={(e) => set({ region: e.target.value })}
-          >
-            {REGIONS.map((r) => (
-              <option key={r.name} value={r.name}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1.5 text-[11px] text-ink-400">시주 계산에 경도 보정으로만 사용해요.</p>
-        </div>
+            <select
+              aria-label={`${title} 출생지역`}
+              className="field-input !px-3 text-[14px]"
+              value={person.region}
+              onChange={(e) => set({ region: e.target.value })}
+            >
+              {REGIONS.map((r) => (
+                <option key={r.name} value={r.name}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <p className="mt-1.5 text-[11px] leading-5 text-ink-400">몰라도 괜찮아요. 시주만 빼고 분석해요.</p>
+        )}
       </div>
     </div>
   );
@@ -276,38 +305,33 @@ export default function TestWizard() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedChat | null>(null);
-  const [sampleId, setSampleId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const speakers = useMemo(() => parsed?.speakers ?? [], [parsed]);
+  const hasChat = chatRaw.trim().length > 0;
 
-  const validate = (target: number): string | null => {
-    if (target >= 0) {
-      if (!me.nickname.trim()) return '내 별명을 입력해 주세요.';
-      if (!me.year || !me.month || !me.day) return '내 생년월일을 선택해 주세요.';
-    }
-    if (target >= 1) {
-      if (!them.nickname.trim()) return '상대방 별명을 입력해 주세요.';
-      if (!them.year || !them.month || !them.day) return '상대방 생년월일을 선택해 주세요.';
-    }
+  const validatePeople = (): string | null => {
+    if (!me.nickname.trim()) return '내 별명을 입력해 주세요.';
+    if (!me.year || !me.month || !me.day) return '내 생년월일을 선택해 주세요.';
+    if (!them.nickname.trim()) return '상대방 별명을 입력해 주세요.';
+    if (!them.year || !them.month || !them.day) return '상대방 생년월일을 선택해 주세요.';
     return null;
   };
 
   const goNext = () => {
-    const msg = validate(step);
+    const msg = validatePeople();
     if (msg) {
       setError(msg);
       return;
     }
     setError(null);
-    setStep((s) => Math.min(3, s + 1));
+    setStep(1);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goPrev = () => {
     setError(null);
-    setStep((s) => Math.max(0, s - 1));
+    setStep(0);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -321,18 +345,6 @@ export default function TestWizard() {
     return result;
   };
 
-  const loadSample = (id: string) => {
-    const sample = CHAT_SAMPLES.find((s) => s.id === id);
-    if (!sample) return;
-    setChatRaw(sample.raw);
-    setMyName(sample.me);
-    setSampleId(id);
-    setConsent(true);
-    const result = parseChat(sample.raw);
-    setParsed(result);
-    setError(null);
-  };
-
   const handleFile = (file: File | undefined) => {
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
@@ -343,7 +355,6 @@ export default function TestWizard() {
     reader.onload = () => {
       const text = String(reader.result ?? '');
       setChatRaw(text);
-      setSampleId(null);
       const result = runParse(text);
       setError(
         result.messages.length === 0
@@ -356,13 +367,14 @@ export default function TestWizard() {
   };
 
   const submit = (skipChat: boolean) => {
-    const msg = validate(3);
+    const msg = validatePeople();
     if (msg) {
       setError(msg);
+      setStep(0);
       return;
     }
-    const hasChat = !skipChat && chatRaw.trim().length > 0;
-    if (hasChat) {
+    const withChat = !skipChat && hasChat;
+    if (withChat) {
       const result = parsed ?? parseChat(chatRaw);
       if (result.speakers.length < 2) {
         setError('화자를 2명 이상 인식하지 못했어요. "이름 : 메시지" 형식을 확인해 주세요.');
@@ -373,7 +385,7 @@ export default function TestWizard() {
         return;
       }
       if (!consent) {
-        setError('상대방과의 대화를 분석하는 데 동의해 주세요.');
+        setError('대화를 분석하려면 아래 동의에 체크해 주세요.');
         return;
       }
     }
@@ -384,8 +396,8 @@ export default function TestWizard() {
       me,
       them,
       situation,
-      chat: hasChat ? { raw: chatRaw, myName, maskNames } : null,
-      consent: hasChat ? consent : true,
+      chat: withChat ? { raw: chatRaw, myName, maskNames } : null,
+      consent: withChat ? consent : true,
     };
 
     try {
@@ -407,8 +419,10 @@ export default function TestWizard() {
     }));
   };
 
+  const speakerHint = useMemo(() => (parsed ? parsed.speakers : []), [parsed]);
+
   return (
-    <div className="container-page max-w-3xl pb-24 pt-10">
+    <div className="container-page max-w-3xl pb-24 pt-6 sm:pt-10">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -416,33 +430,31 @@ export default function TestWizard() {
           alt=""
           width={400}
           height={400}
-          className="mx-auto mb-3 h-16 w-16 rounded-full bg-olive-50 ring-1 ring-mist-200 sm:h-[72px] sm:w-[72px]"
+          className="mx-auto mb-2 h-12 w-12 rounded-full bg-olive-50 ring-1 ring-mist-200 sm:mb-3 sm:h-[68px] sm:w-[68px]"
         />
         <p className="eyebrow">호감도 테스트</p>
-        <h1 className="mt-3 text-[28px] font-extrabold leading-tight text-ink-900 sm:text-[34px]">
-          호감도 분석 시작하기
+        <h1 className="mt-2 text-[23px] font-extrabold leading-tight text-ink-900 sm:mt-3 sm:text-[32px]">
+          두 사람 정보만 있으면 끝나요
         </h1>
-        <p className="mt-2 text-[13px] text-ink-500">입력한 정보는 내 기기에만 저장돼요 · 약 2분</p>
+        <p className="mt-1.5 text-[12px] text-ink-500 sm:mt-2 sm:text-[12.5px]">약 2분 · 회원가입 없이 무료 · 입력한 정보는 내 기기에만</p>
       </div>
 
       {/* 진행 표시 */}
-      <div className="mt-9">
-        <div className="flex items-center justify-between gap-1">
+      <div className="mt-6 sm:mt-8">
+        <div className="flex items-start gap-1">
           {STEPS.map((label, i) => (
-            <div key={label} className="flex flex-1 flex-col items-center gap-2">
-              <div className="flex w-full items-center">
-                <span
-                  className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold transition ${
-                    i < step
-                      ? 'bg-olive-600 text-white'
-                      : i === step
-                        ? 'bg-ink-900 text-white ring-4 ring-mist-100'
-                        : 'bg-mist-100 text-ink-400'
-                  }`}
-                >
-                  {i < step ? '✓' : i + 1}
-                </span>
-              </div>
+            <div key={label} className="flex flex-1 flex-col items-center gap-1.5">
+              <span
+                className={`grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold transition ${
+                  i < step
+                    ? 'bg-olive-600 text-white'
+                    : i === step
+                      ? 'bg-ink-900 text-white ring-4 ring-mist-100'
+                      : 'bg-mist-100 text-ink-400'
+                }`}
+              >
+                {i < step ? '✓' : i + 1}
+              </span>
               <span className={`text-[10.5px] ${i === step ? 'font-semibold text-ink-900' : 'text-ink-400'}`}>
                 <span className="sm:hidden">{STEP_SHORT[i]}</span>
                 <span className="hidden sm:inline">{label}</span>
@@ -452,129 +464,76 @@ export default function TestWizard() {
         </div>
       </div>
 
-      <div className="card mt-8">
-        {step === 0 ? (
+      {step === 0 ? (
+        <div className="mt-6 space-y-3">
           <PersonFields
             person={me}
             onChange={setMe}
-            title="1단계 · 나의 정보"
-            hint="사주 원국과 성향 해석에 쓰여요. 별명은 결과지에 표시되는 이름입니다."
+            badge="나"
+            title="나의 정보"
+            hint="결과지에 표시될 별명이에요. 실명 대신 아무 이름이나 괜찮아요."
+            idPrefix="me"
           />
-        ) : null}
-
-        {step === 1 ? (
           <PersonFields
             person={them}
             onChange={setThem}
-            title="2단계 · 상대방 정보"
-            hint="상대의 사주와 MBTI를 같은 기준으로 계산해요. 모르는 항목은 비워 두어도 됩니다."
+            badge="상대"
+            title="상대방 정보"
+            hint="모르는 항목은 그냥 넘어가도 돼요. 별명과 생년월일만 있으면 결과가 나와요."
+            idPrefix="them"
           />
-        ) : null}
 
-        {step === 2 ? (
-          <div className="space-y-8">
-            <div>
-              <h3 className="text-xl font-extrabold text-ink-900">3단계 · 관계와 상황</h3>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">
-                지금의 맥락을 알면 같은 대화도 다르게 읽힙니다. 실제 행동 점수의 근거가 돼요.
-              </p>
-            </div>
+          {error ? (
+            <p role="alert" className="rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
+              {error}
+            </p>
+          ) : null}
 
-            <div>
-              <span className="field-label">지금 우리 관계는</span>
-              <div className="flex flex-wrap gap-2">
-                {RELATIONS.map((r) => (
-                  <Chip key={r} active={situation.relation === r} onClick={() => setSituation((s) => ({ ...s, relation: r }))}>
-                    {r}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="field-label">먼저 연락하는 사람은</span>
-              <div className="flex flex-wrap gap-2">
-                {INITIATORS.map((v: Initiator) => (
-                  <Chip key={v} active={situation.initiator === v} onClick={() => setSituation((s) => ({ ...s, initiator: v }))}>
-                    {v}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="field-label">최근 한 달 만남 횟수</span>
-              <div className="flex flex-wrap gap-2">
-                {MEETINGS.map((v: MeetingCount) => (
-                  <Chip key={v} active={situation.meetings === v} onClick={() => setSituation((s) => ({ ...s, meetings: v }))}>
-                    {v}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="field-label">상대가 나에게 보이는 행동 (여러 개 선택)</span>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {BEHAVIORS.map((b) => {
-                  const active = situation.behaviors.includes(b.id);
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => toggleBehavior(b.id)}
-                      aria-pressed={active}
-                      className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[12.5px] leading-5 transition ${
-                        active
-                          ? 'border-olive-600 bg-olive-50 text-ink-900'
-                          : 'border-mist-200 bg-white text-ink-600 hover:border-olive-300'
-                      }`}
-                    >
-                      <span
-                        className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
-                          active ? 'border-ink-900 bg-ink-900 text-white' : 'border-olive-300 bg-white'
-                        }`}
-                      >
-                        {active ? (
-                          <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                            <path d="M1.5 5 4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        ) : null}
-                      </span>
-                      <span>{b.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label className="field-label" htmlFor="question">
-                지금 가장 궁금한 점 <span className="font-normal text-ink-400">(선택)</span>
-              </label>
-              <textarea
-                id="question"
-                className="field-input min-h-[88px] resize-y"
-                maxLength={200}
-                placeholder="예: 이 사람이 그냥 친절한 건지, 나에게 관심이 있는 건지 궁금해요."
-                value={situation.question}
-                onChange={(e) => setSituation((s) => ({ ...s, question: e.target.value }))}
-              />
-              <p className="mt-1 text-right text-[10.5px] text-ink-400">{situation.question.length}/200</p>
-            </div>
+          <div className="pt-2">
+            <button type="button" onClick={goNext} className="btn-primary w-full !py-[17px] text-[15px]">
+              다음: 카톡 대화 넣기
+              <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <p className="mt-2.5 text-center text-[11px] text-ink-400">다음 단계에서 바로 결과를 볼 수도 있어요</p>
           </div>
-        ) : null}
-
-        {step === 3 ? (
-          <div className="space-y-7">
+        </div>
+      ) : (
+        <div className="mt-6 space-y-4">
+          <div className="card">
             <div>
-              <h3 className="text-xl font-extrabold text-ink-900">4단계 · 실제 대화 추가</h3>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">
-                카카오톡 TXT 파일을 올리거나, 복사한 대화를 붙여넣어 주세요. 대화 원문은 브라우저 밖으로 나가지 않아요.
+              <h3 className="text-[18px] font-extrabold tracking-tight text-ink-900">
+                2단계 · 카톡 대화 <span className="text-[13px] font-semibold text-olive-700">(선택)</span>
+              </h3>
+              <p className="mt-1.5 text-[12px] leading-6 text-ink-500">
+                대화를 넣으면 선톡·답장 속도·질문 같은 실제 신호까지 반영돼요. 대화 원문은 브라우저 밖으로 나가지
+                않아요.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-dashed border-olive-300 bg-olive-50/60 p-5 text-center">
+            {/* 대화 없이 바로 결과 */}
+            <div className="mt-4 rounded-2xl bg-olive-50 p-4">
+              <p className="text-[12.5px] font-semibold text-ink-900">대화 없이도 지금 바로 볼 수 있어요</p>
+              <p className="mt-1 text-[11.5px] leading-5 text-ink-600">
+                MBTI·사주만으로 참고 지수를 계산해 드려요.
+              </p>
+              <button
+                type="button"
+                onClick={() => submit(true)}
+                disabled={submitting}
+                className="btn-ghost mt-3 w-full !py-3 text-[13px] sm:w-auto sm:!px-5"
+              >
+                대화 없이 바로 결과 보기
+                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            {/* 파일 업로드 */}
+            <div className="mt-6">
+              <span className="field-label">1) 카톡 대화 TXT 파일 올리기</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -583,55 +542,54 @@ export default function TestWizard() {
                 id="chat-file"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
-              <p className="text-[12.5px] font-medium text-ink-700">카카오톡 대화 내보내기 TXT</p>
-              <p className="mt-1 text-[11px] leading-5 text-ink-400">
-                채팅방 설정 → 대화 내보내기 → 텍스트만 저장
-              </p>
-              <button type="button" className="btn-ghost mt-3 !py-2 text-[12px]" onClick={() => fileRef.current?.click()}>
-                TXT 파일 선택
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed border-olive-300 bg-olive-50/50 px-4 py-6 transition hover:border-olive-500 hover:bg-olive-50 active:translate-y-px"
+              >
+                <svg viewBox="0 0 24 24" className="h-6 w-6 text-olive-700" fill="none" stroke="currentColor" strokeWidth="1.7">
+                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="text-[13.5px] font-semibold text-ink-900">TXT 파일 선택</span>
+                <span className="text-[11px] text-ink-500">카카오톡에서 내보낸 .txt · 4MB 이하</span>
               </button>
+
+              <details className="mt-2 rounded-2xl border border-mist-200 bg-mist-50">
+                <summary className="cursor-pointer px-4 py-3 text-[12.5px] font-semibold text-ink-800">
+                  카톡 대화 내보내기 10초 방법
+                </summary>
+                <ol className="space-y-1.5 px-4 pb-4 text-[12px] leading-6 text-ink-600">
+                  <li>1. 그 사람과의 채팅방을 열어요.</li>
+                  <li>
+                    2. 오른쪽 위 <b className="font-semibold text-ink-900">≡</b> → <b className="font-semibold text-ink-900">설정</b>을
+                    눌러요.
+                  </li>
+                  <li>
+                    3. <b className="font-semibold text-ink-900">대화 내용 내보내기</b>를 골라요.
+                  </li>
+                  <li>
+                    4. <b className="font-semibold text-ink-900">텍스트 파일 저장</b>을 누르고, 위에서 그 파일을 선택하면
+                    끝이에요.
+                  </li>
+                </ol>
+              </details>
             </div>
 
-            <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="field-label !mb-0">샘플 대화로 먼저 체험해 보기</span>
-                <span className="text-[10.5px] text-ink-400">실제 대화 없이도 결과를 볼 수 있어요</span>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {CHAT_SAMPLES.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => loadSample(s.id)}
-                    className={`rounded-2xl border p-3 text-left transition ${
-                      sampleId === s.id
-                        ? 'border-ink-900 bg-olive-50'
-                        : 'border-mist-200 bg-white hover:border-olive-300'
-                    }`}
-                  >
-                    <span className="text-[12px] font-semibold text-ink-900">{s.title}</span>
-                    <span className="mt-1 block text-[10.5px] leading-4 text-ink-500">{s.subtitle}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
+            {/* 붙여넣기 */}
+            <div className="mt-6">
               <label className="field-label" htmlFor="chat-text">
-                대화 붙여넣기 <span className="font-normal text-ink-400">(선택)</span>
+                2) 또는 대화 붙여넣기
               </label>
               <textarea
                 id="chat-text"
-                className="field-input min-h-[150px] resize-y font-mono text-[12px] leading-6"
+                className="field-input min-h-[130px] resize-y font-mono text-[12px] leading-6"
                 placeholder={'2026년 11월 20일 오후 9:12, 서연 : 오늘 뭐했어?\n2026년 11월 20일 오후 9:15, 민준 : 그냥 집에 있었어'}
                 value={chatRaw}
                 onChange={(e) => {
                   const value = e.target.value;
                   setChatRaw(value);
-                  setSampleId(null);
                   if (value.trim().length > 0) {
-                    const result = parseChat(value);
-                    setParsed(result);
+                    setParsed(parseChat(value));
                   } else {
                     setParsed(null);
                   }
@@ -648,25 +606,25 @@ export default function TestWizard() {
                 >
                   대화 인식 확인
                 </button>
-                <span className="text-[10.5px] text-ink-400">이름·시간 형식 3종 자동 인식</span>
+                <span className="text-[10.5px] text-ink-400">이름·시간 형식 여러 가지를 자동으로 인식해요</span>
               </div>
             </div>
 
-            {parsed ? (
-              <div className="rounded-2xl bg-mist-100 p-4">
+            {parsed && parsed.messages.length > 0 ? (
+              <div className="mt-4 rounded-2xl bg-mist-100 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11.5px] font-semibold text-ink-900">
-                    인식된 메시지 {parsed.messages.length}개 · 화자 {parsed.speakers.length}명
+                    메시지 {parsed.messages.length}개 · 화자 {parsed.speakers.length}명 인식
                   </p>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-ink-500">
                     {parsed.hasTimestamps ? '시간 정보 포함' : '시간 정보 없음'}
                   </span>
                 </div>
-                {parsed.speakers.length >= 2 ? (
+                {speakerHint.length >= 2 ? (
                   <div className="mt-3">
                     <p className="text-[11px] text-ink-500">대화에서 나는 누구인가요?</p>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {parsed.speakers.map((s) => (
+                      {speakerHint.map((s) => (
                         <Chip key={s.name} active={myName === s.name} onClick={() => setMyName(s.name)}>
                           {s.name} <span className="ml-1 text-[10px] opacity-60">{s.count}</span>
                         </Chip>
@@ -686,69 +644,148 @@ export default function TestWizard() {
               </div>
             ) : null}
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-4">
-              <input
-                type="checkbox"
-                checked={maskNames}
-                onChange={(e) => setMaskNames(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#556B2F]"
-              />
-              <span className="text-[12px] leading-5 text-ink-600">
-                이름을 가려서 표시하기 <span className="text-ink-400">(권장)</span>
-              </span>
-            </label>
+            {/* 동의 */}
+            <div className="mt-5 space-y-2">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-3.5">
+                <input
+                  type="checkbox"
+                  checked={maskNames}
+                  onChange={(e) => setMaskNames(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#556B2F]"
+                />
+                <span className="text-[12px] leading-5 text-ink-600">
+                  이름을 가려서 표시하기 <span className="text-ink-400">(권장)</span>
+                </span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-3.5">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#556B2F]"
+                />
+                <span className="text-[12px] leading-5 text-ink-600">
+                  상대방과의 대화를 분석하는 데 동의해요. 민감한 내용은 넣지 않았고, 이 기기 안에서만 처리되는 것을
+                  확인했어요.
+                </span>
+              </label>
+            </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-4">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#556B2F]"
-              />
-              <span className="text-[12px] leading-5 text-ink-600">
-                상대방과의 대화를 분석하는 데 동의합니다. 민감한 정보는 넣지 않았고, 이 기기 안에서만 처리되는 것을
-                확인했어요.
-              </span>
-            </label>
+            {/* 관계 정보 (선택) */}
+            <details className="mt-5 rounded-2xl border border-mist-200">
+              <summary className="cursor-pointer px-4 py-3.5 text-[12.5px] font-semibold text-ink-800">
+                관계 정보 더 넣기 <span className="font-normal text-ink-400">(선택 · 점수가 조금 더 정확해져요)</span>
+              </summary>
+              <div className="space-y-5 px-4 pb-5">
+                <div>
+                  <span className="field-label">지금 우리 관계는</span>
+                  <div className="flex flex-wrap gap-2">
+                    {RELATIONS.map((r: RelationType) => (
+                      <Chip key={r} active={situation.relation === r} onClick={() => setSituation((s) => ({ ...s, relation: r }))}>
+                        {r}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
 
-            <p className="rounded-2xl bg-mist-100 p-4 text-[11px] leading-5 text-ink-500">
-              대화를 넣지 않고 MBTI·사주만으로도 결과를 볼 수 있어요. 다만 이 경우 호감을 확률로 단정하지 않고
-              신뢰도를 낮춰 참고 지수로만 보여 드립니다.
-            </p>
-          </div>
-        ) : null}
+                <div>
+                  <span className="field-label">먼저 연락하는 사람은</span>
+                  <div className="flex flex-wrap gap-2">
+                    {INITIATORS.map((v: Initiator) => (
+                      <Chip key={v} active={situation.initiator === v} onClick={() => setSituation((s) => ({ ...s, initiator: v }))}>
+                        {v}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
 
-        {error ? (
-          <p role="alert" className="mt-6 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
-            {error}
-          </p>
-        ) : null}
+                <div>
+                  <span className="field-label">최근 한 달 만남 횟수</span>
+                  <div className="flex flex-wrap gap-2">
+                    {MEETINGS.map((v: MeetingCount) => (
+                      <Chip key={v} active={situation.meetings === v} onClick={() => setSituation((s) => ({ ...s, meetings: v }))}>
+                        {v}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
 
-        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-mist-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          {step > 0 ? (
-            <button type="button" onClick={goPrev} className="btn-ghost">
-              이전
-            </button>
-          ) : (
-            <span className="hidden text-[11px] text-ink-400 sm:block">회원가입 없이 바로 시작</span>
-          )}
+                <div>
+                  <span className="field-label">상대가 보이는 행동 (여러 개 선택)</span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {BEHAVIORS.map((b) => {
+                      const active = situation.behaviors.includes(b.id);
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => toggleBehavior(b.id)}
+                          aria-pressed={active}
+                          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[12.5px] leading-5 transition ${
+                            active
+                              ? 'border-olive-600 bg-olive-50 text-ink-900'
+                              : 'border-mist-200 bg-white text-ink-600 hover:border-olive-300'
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
+                              active ? 'border-ink-900 bg-ink-900 text-white' : 'border-olive-300 bg-white'
+                            }`}
+                          >
+                            {active ? (
+                              <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                <path d="M1.5 5 4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            ) : null}
+                          </span>
+                          <span>{b.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-          {step < 3 ? (
-            <button type="button" onClick={goNext} className="btn-primary">
-              다음 단계
-            </button>
-          ) : (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="button" onClick={() => submit(true)} className="btn-ghost" disabled={submitting}>
-                대화 없이 분석하기
+                <div>
+                  <label className="field-label" htmlFor="question">
+                    지금 가장 궁금한 점 <span className="font-normal text-ink-400">(선택)</span>
+                  </label>
+                  <textarea
+                    id="question"
+                    className="field-input min-h-[80px] resize-y"
+                    maxLength={200}
+                    placeholder="예: 이 사람이 그냥 친절한 건지, 나에게 관심이 있는 건지 궁금해요."
+                    value={situation.question}
+                    onChange={(e) => setSituation((s) => ({ ...s, question: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </details>
+
+            {error ? (
+              <p role="alert" className="mt-5 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-mist-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <button type="button" onClick={goPrev} className="btn-ghost">
+                이전
               </button>
-              <button type="button" onClick={() => submit(false)} className="btn-primary" disabled={submitting}>
-                {submitting ? '분석 중…' : '결과 보기'}
+              <button
+                type="button"
+                onClick={() => submit(false)}
+                disabled={submitting}
+                className="btn-primary w-full !py-[17px] text-[15px] sm:w-auto sm:min-w-[220px]"
+              >
+                {submitting ? '분석 중…' : hasChat ? '결과 보기' : '결과 보기 (대화 없이)'}
+                <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="mt-5 text-center text-[10.5px] leading-5 text-ink-400">
         분석은 참고용이며 실제 관계를 단정하지 않습니다. 상대방의 사적인 정보는 최소한으로 다뤄 주세요.

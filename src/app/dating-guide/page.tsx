@@ -86,7 +86,42 @@ export default function DatingGuideIndex() {
           ))}
         </div>
 
-        <section className="mt-14 rounded-[28px] bg-mist-100 p-6 sm:p-9">
+        <section className="mt-14">
+          <p className="eyebrow">함께 보기</p>
+          <h2 className="mt-2 text-xl font-extrabold text-ink-900">유형과 일주로도 읽어 보세요</h2>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Link
+              href="/mbti"
+              className="group flex items-center justify-between rounded-3xl border border-mist-200 bg-white/70 p-6 transition hover:-translate-y-0.5 hover:border-olive-500/40 hover:bg-white hover:shadow-soft"
+            >
+              <div>
+                <p className="text-[11px] font-semibold text-olive-700">MBTI</p>
+                <p className="mt-1.5 text-[16px] font-bold text-ink-900 group-hover:text-olive-700">
+                  16유형 연애 스타일
+                </p>
+                <p className="mt-1 text-[12px] leading-5 text-ink-500">좋아할 때만 달라지는 행동과 연락 스타일</p>
+              </div>
+              <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-ink-400 transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+            <Link
+              href="/saju"
+              className="group flex items-center justify-between rounded-3xl border border-mist-200 bg-white/70 p-6 transition hover:-translate-y-0.5 hover:border-olive-500/40 hover:bg-white hover:shadow-soft"
+            >
+              <div>
+                <p className="text-[11px] font-semibold text-olive-700">사주</p>
+                <p className="mt-1.5 text-[16px] font-bold text-ink-900 group-hover:text-olive-700">60갑자 일주 해석</p>
+                <p className="mt-1 text-[12px] leading-5 text-ink-500">태어난 날의 기운으로 보는 연애의 결</p>
+              </div>
+              <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-ink-400 transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+          </div>
+        </section>
+
+        <section className="mt-10 rounded-[28px] bg-mist-100 p-6 sm:p-9">
           <p className="eyebrow">읽기 전에</p>
           <h2 className="mt-2 text-xl font-extrabold text-ink-900">글만으로 결론 내리지 마세요</h2>
           <p className="mt-2 max-w-2xl text-[12.5px] leading-6 text-ink-500">
