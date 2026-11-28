@@ -97,14 +97,14 @@ function PersonFields({
   return (
     <div className="space-y-7">
       <div>
-        <h3 className="font-serif text-xl font-semibold text-charcoal-900">{title}</h3>
-        <p className="mt-1.5 text-[12.5px] leading-6 text-charcoal-500">{hint}</p>
+        <h3 className="text-xl font-extrabold text-ink-900">{title}</h3>
+        <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">{hint}</p>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label className="field-label" htmlFor={`${title}-nick`}>
-            별명 <span className="font-normal text-charcoal-400">(실명은 넣지 않아도 돼요)</span>
+            별명 <span className="font-normal text-ink-400">(실명은 넣지 않아도 돼요)</span>
           </label>
           <input
             id={`${title}-nick`}
@@ -138,8 +138,8 @@ function PersonFields({
               aria-pressed={person.mbti === t.code}
               className={`rounded-xl border px-1 py-2 text-[12px] font-semibold transition ${
                 person.mbti === t.code
-                  ? 'border-wine-600 bg-wine-600 text-cream-50'
-                  : 'border-blush-200 bg-white text-charcoal-700 hover:border-blush-300'
+                  ? 'border-ink-900 bg-ink-900 text-white'
+                  : 'border-mist-200 bg-white text-ink-700 hover:border-olive-300'
               }`}
             >
               {t.code}
@@ -150,7 +150,7 @@ function PersonFields({
           type="button"
           onClick={() => set({ mbti: '' })}
           className={`mt-2 text-[11.5px] font-medium ${
-            person.mbti === '' ? 'text-wine-600 underline underline-offset-2' : 'text-charcoal-400 hover:text-charcoal-700'
+            person.mbti === '' ? 'text-olive-700 underline underline-offset-2' : 'text-ink-400 hover:text-ink-700'
           }`}
         >
           MBTI를 잘 모르겠어요
@@ -185,7 +185,7 @@ function PersonFields({
           className="field-input mt-3"
         />
         {person.calendar === 'lunar' ? (
-          <p className="mt-1.5 text-[11px] text-charcoal-400">
+          <p className="mt-1.5 text-[11px] text-ink-400">
             음력 날짜는 한국천문연구원 기준으로 양력 변환 후 사주를 계산해요.
           </p>
         ) : null}
@@ -230,7 +230,7 @@ function PersonFields({
               </select>
             </div>
           ) : (
-            <p className="mt-2 text-[11px] leading-5 text-charcoal-400">시주를 제외한 세 기둥으로 분석해요.</p>
+            <p className="mt-2 text-[11px] leading-5 text-ink-400">시주를 제외한 세 기둥으로 분석해요.</p>
           )}
         </div>
 
@@ -250,7 +250,7 @@ function PersonFields({
               </option>
             ))}
           </select>
-          <p className="mt-1.5 text-[11px] text-charcoal-400">시주 계산에 경도 보정으로만 사용해요.</p>
+          <p className="mt-1.5 text-[11px] text-ink-400">시주 계산에 경도 보정으로만 사용해요.</p>
         </div>
       </div>
     </div>
@@ -409,11 +409,11 @@ export default function TestWizard() {
   return (
     <div className="container-page max-w-3xl pb-24 pt-10">
       <div className="text-center">
-        <p className="eyebrow">Love Signal Test</p>
-        <h1 className="mt-3 font-serif text-[28px] font-semibold leading-tight text-charcoal-900 sm:text-[34px]">
+        <p className="eyebrow">호감도 테스트</p>
+        <h1 className="mt-3 text-[28px] font-extrabold leading-tight text-ink-900 sm:text-[34px]">
           호감도 분석 시작하기
         </h1>
-        <p className="mt-2 text-[13px] text-charcoal-500">입력한 정보는 내 기기에만 저장돼요 · 약 2분</p>
+        <p className="mt-2 text-[13px] text-ink-500">입력한 정보는 내 기기에만 저장돼요 · 약 2분</p>
       </div>
 
       {/* 진행 표시 */}
@@ -425,16 +425,16 @@ export default function TestWizard() {
                 <span
                   className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold transition ${
                     i < step
-                      ? 'bg-wine-600 text-cream-50'
+                      ? 'bg-olive-600 text-white'
                       : i === step
-                        ? 'bg-blush-300 text-wine-700 ring-4 ring-blush-100'
-                        : 'bg-cream-200 text-charcoal-400'
+                        ? 'bg-ink-900 text-white ring-4 ring-mist-100'
+                        : 'bg-mist-100 text-ink-400'
                   }`}
                 >
                   {i < step ? '✓' : i + 1}
                 </span>
               </div>
-              <span className={`text-[10.5px] ${i === step ? 'font-semibold text-wine-600' : 'text-charcoal-400'}`}>
+              <span className={`text-[10.5px] ${i === step ? 'font-semibold text-ink-900' : 'text-ink-400'}`}>
                 <span className="sm:hidden">{STEP_SHORT[i]}</span>
                 <span className="hidden sm:inline">{label}</span>
               </span>
@@ -448,7 +448,7 @@ export default function TestWizard() {
           <PersonFields
             person={me}
             onChange={setMe}
-            title="STEP 1 · 나의 정보"
+            title="1단계 · 나의 정보"
             hint="사주 원국과 성향 해석에 쓰여요. 별명은 결과지에 표시되는 이름입니다."
           />
         ) : null}
@@ -457,7 +457,7 @@ export default function TestWizard() {
           <PersonFields
             person={them}
             onChange={setThem}
-            title="STEP 2 · 상대방 정보"
+            title="2단계 · 상대방 정보"
             hint="상대의 사주와 MBTI를 같은 기준으로 계산해요. 모르는 항목은 비워 두어도 됩니다."
           />
         ) : null}
@@ -465,8 +465,8 @@ export default function TestWizard() {
         {step === 2 ? (
           <div className="space-y-8">
             <div>
-              <h3 className="font-serif text-xl font-semibold text-charcoal-900">STEP 3 · 관계와 상황</h3>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-charcoal-500">
+              <h3 className="text-xl font-extrabold text-ink-900">3단계 · 관계와 상황</h3>
+              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">
                 지금의 맥락을 알면 같은 대화도 다르게 읽힙니다. 실제 행동 점수의 근거가 돼요.
               </p>
             </div>
@@ -517,13 +517,13 @@ export default function TestWizard() {
                       aria-pressed={active}
                       className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[12.5px] leading-5 transition ${
                         active
-                          ? 'border-wine-600/60 bg-blush-50 text-charcoal-900'
-                          : 'border-blush-200/80 bg-white text-charcoal-600 hover:border-blush-300'
+                          ? 'border-olive-600 bg-olive-50 text-ink-900'
+                          : 'border-mist-200 bg-white text-ink-600 hover:border-olive-300'
                       }`}
                     >
                       <span
                         className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
-                          active ? 'border-wine-600 bg-wine-600 text-cream-50' : 'border-blush-300 bg-white'
+                          active ? 'border-ink-900 bg-ink-900 text-white' : 'border-olive-300 bg-white'
                         }`}
                       >
                         {active ? (
@@ -541,7 +541,7 @@ export default function TestWizard() {
 
             <div>
               <label className="field-label" htmlFor="question">
-                지금 가장 궁금한 점 <span className="font-normal text-charcoal-400">(선택)</span>
+                지금 가장 궁금한 점 <span className="font-normal text-ink-400">(선택)</span>
               </label>
               <textarea
                 id="question"
@@ -551,7 +551,7 @@ export default function TestWizard() {
                 value={situation.question}
                 onChange={(e) => setSituation((s) => ({ ...s, question: e.target.value }))}
               />
-              <p className="mt-1 text-right text-[10.5px] text-charcoal-400">{situation.question.length}/200</p>
+              <p className="mt-1 text-right text-[10.5px] text-ink-400">{situation.question.length}/200</p>
             </div>
           </div>
         ) : null}
@@ -559,13 +559,13 @@ export default function TestWizard() {
         {step === 3 ? (
           <div className="space-y-7">
             <div>
-              <h3 className="font-serif text-xl font-semibold text-charcoal-900">STEP 4 · 실제 대화 추가</h3>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-charcoal-500">
+              <h3 className="text-xl font-extrabold text-ink-900">4단계 · 실제 대화 추가</h3>
+              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-500">
                 카카오톡 TXT 파일을 올리거나, 복사한 대화를 붙여넣어 주세요. 대화 원문은 브라우저 밖으로 나가지 않아요.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-dashed border-blush-300 bg-blush-50/50 p-5 text-center">
+            <div className="rounded-2xl border border-dashed border-olive-300 bg-olive-50/60 p-5 text-center">
               <input
                 ref={fileRef}
                 type="file"
@@ -574,8 +574,8 @@ export default function TestWizard() {
                 id="chat-file"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
-              <p className="text-[12.5px] font-medium text-charcoal-700">카카오톡 대화 내보내기 TXT</p>
-              <p className="mt-1 text-[11px] leading-5 text-charcoal-400">
+              <p className="text-[12.5px] font-medium text-ink-700">카카오톡 대화 내보내기 TXT</p>
+              <p className="mt-1 text-[11px] leading-5 text-ink-400">
                 채팅방 설정 → 대화 내보내기 → 텍스트만 저장
               </p>
               <button type="button" className="btn-ghost mt-3 !py-2 text-[12px]" onClick={() => fileRef.current?.click()}>
@@ -586,7 +586,7 @@ export default function TestWizard() {
             <div>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="field-label !mb-0">샘플 대화로 먼저 체험해 보기</span>
-                <span className="text-[10.5px] text-charcoal-400">실제 대화 없이도 결과를 볼 수 있어요</span>
+                <span className="text-[10.5px] text-ink-400">실제 대화 없이도 결과를 볼 수 있어요</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {CHAT_SAMPLES.map((s) => (
@@ -596,12 +596,12 @@ export default function TestWizard() {
                     onClick={() => loadSample(s.id)}
                     className={`rounded-2xl border p-3 text-left transition ${
                       sampleId === s.id
-                        ? 'border-wine-600 bg-blush-50'
-                        : 'border-blush-200 bg-white hover:border-blush-300'
+                        ? 'border-ink-900 bg-olive-50'
+                        : 'border-mist-200 bg-white hover:border-olive-300'
                     }`}
                   >
-                    <span className="text-[12px] font-semibold text-charcoal-900">{s.title}</span>
-                    <span className="mt-1 block text-[10.5px] leading-4 text-charcoal-500">{s.subtitle}</span>
+                    <span className="text-[12px] font-semibold text-ink-900">{s.title}</span>
+                    <span className="mt-1 block text-[10.5px] leading-4 text-ink-500">{s.subtitle}</span>
                   </button>
                 ))}
               </div>
@@ -609,7 +609,7 @@ export default function TestWizard() {
 
             <div>
               <label className="field-label" htmlFor="chat-text">
-                대화 붙여넣기 <span className="font-normal text-charcoal-400">(선택)</span>
+                대화 붙여넣기 <span className="font-normal text-ink-400">(선택)</span>
               </label>
               <textarea
                 id="chat-text"
@@ -631,7 +631,7 @@ export default function TestWizard() {
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  className="text-[11.5px] font-semibold text-wine-600 underline underline-offset-2"
+                  className="text-[11.5px] font-semibold text-olive-700 underline underline-offset-2"
                   onClick={() => {
                     const result = runParse(chatRaw);
                     setError(result.messages.length ? null : '대화를 인식하지 못했어요.');
@@ -639,23 +639,23 @@ export default function TestWizard() {
                 >
                   대화 인식 확인
                 </button>
-                <span className="text-[10.5px] text-charcoal-400">이름·시간 형식 3종 자동 인식</span>
+                <span className="text-[10.5px] text-ink-400">이름·시간 형식 3종 자동 인식</span>
               </div>
             </div>
 
             {parsed ? (
-              <div className="rounded-2xl bg-cream-100/80 p-4">
+              <div className="rounded-2xl bg-mist-100 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11.5px] font-semibold text-charcoal-900">
+                  <p className="text-[11.5px] font-semibold text-ink-900">
                     인식된 메시지 {parsed.messages.length}개 · 화자 {parsed.speakers.length}명
                   </p>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-charcoal-500">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-ink-500">
                     {parsed.hasTimestamps ? '시간 정보 포함' : '시간 정보 없음'}
                   </span>
                 </div>
                 {parsed.speakers.length >= 2 ? (
                   <div className="mt-3">
-                    <p className="text-[11px] text-charcoal-500">대화에서 나는 누구인가요?</p>
+                    <p className="text-[11px] text-ink-500">대화에서 나는 누구인가요?</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {parsed.speakers.map((s) => (
                         <Chip key={s.name} active={myName === s.name} onClick={() => setMyName(s.name)}>
@@ -668,7 +668,7 @@ export default function TestWizard() {
                 {parsed.warnings.length ? (
                   <ul className="mt-3 space-y-1">
                     {parsed.warnings.map((w) => (
-                      <li key={w} className="text-[10.5px] leading-5 text-wine-600">
+                      <li key={w} className="text-[10.5px] leading-5 text-olive-700">
                         · {w}
                       </li>
                     ))}
@@ -677,32 +677,32 @@ export default function TestWizard() {
               </div>
             ) : null}
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-blush-200 bg-white/70 p-4">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-4">
               <input
                 type="checkbox"
                 checked={maskNames}
                 onChange={(e) => setMaskNames(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#7D2038]"
+                className="mt-0.5 h-4 w-4 accent-[#556B2F]"
               />
-              <span className="text-[12px] leading-5 text-charcoal-600">
-                이름을 가려서 표시하기 <span className="text-charcoal-400">(권장)</span>
+              <span className="text-[12px] leading-5 text-ink-600">
+                이름을 가려서 표시하기 <span className="text-ink-400">(권장)</span>
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-blush-200 bg-white/70 p-4">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-mist-200 bg-white/70 p-4">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#7D2038]"
+                className="mt-0.5 h-4 w-4 accent-[#556B2F]"
               />
-              <span className="text-[12px] leading-5 text-charcoal-600">
+              <span className="text-[12px] leading-5 text-ink-600">
                 상대방과의 대화를 분석하는 데 동의합니다. 민감한 정보는 넣지 않았고, 이 기기 안에서만 처리되는 것을
                 확인했어요.
               </span>
             </label>
 
-            <p className="rounded-2xl bg-cream-100/70 p-4 text-[11px] leading-5 text-charcoal-500">
+            <p className="rounded-2xl bg-mist-100 p-4 text-[11px] leading-5 text-ink-500">
               대화를 넣지 않고 MBTI·사주만으로도 결과를 볼 수 있어요. 다만 이 경우 호감을 확률로 단정하지 않고
               신뢰도를 낮춰 참고 지수로만 보여 드립니다.
             </p>
@@ -710,18 +710,18 @@ export default function TestWizard() {
         ) : null}
 
         {error ? (
-          <p role="alert" className="mt-6 rounded-xl bg-wine-600/8 px-4 py-3 text-[12.5px] font-medium text-wine-600">
+          <p role="alert" className="mt-6 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
             {error}
           </p>
         ) : null}
 
-        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-blush-200/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-mist-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
           {step > 0 ? (
             <button type="button" onClick={goPrev} className="btn-ghost">
               이전
             </button>
           ) : (
-            <span className="hidden text-[11px] text-charcoal-400 sm:block">회원가입 없이 바로 시작</span>
+            <span className="hidden text-[11px] text-ink-400 sm:block">회원가입 없이 바로 시작</span>
           )}
 
           {step < 3 ? (
@@ -741,7 +741,7 @@ export default function TestWizard() {
         </div>
       </div>
 
-      <p className="mt-5 text-center text-[10.5px] leading-5 text-charcoal-400">
+      <p className="mt-5 text-center text-[10.5px] leading-5 text-ink-400">
         분석은 참고용이며 실제 관계를 단정하지 않습니다. 상대방의 사적인 정보는 최소한으로 다뤄 주세요.
       </p>
     </div>

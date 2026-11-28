@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <div className="container-page max-w-2xl py-16">
-      <p className="eyebrow">Contact</p>
-      <h1 className="mt-3 font-serif text-[30px] font-semibold text-charcoal-900">문의</h1>
-      <p className="mt-4 text-[13.5px] leading-7 text-charcoal-600">
+      <p className="eyebrow">문의</p>
+      <h1 className="mt-3 text-[30px] font-extrabold text-ink-900">문의</h1>
+      <p className="mt-4 text-[13.5px] leading-7 text-ink-600">
         서비스 이용 중 오류를 발견했거나 분석 결과에 대한 문의가 있다면 아래 내용을 확인해 주세요. 현재 MVP
         데모 단계로 별도의 고객센터 채널을 준비하고 있습니다.
       </p>
@@ -25,9 +25,9 @@ export default function ContactPage() {
           ['개인정보 삭제', '결과 화면 하단의 “저장된 분석 지우기”를 누르면 기기에 저장된 데이터가 삭제됩니다.'],
           ['제휴·건의', '서비스 개선 제안은 운영 채널이 마련되는 대로 안내드리겠습니다.'],
         ].map(([title, body]) => (
-          <div key={title} className="rounded-2xl border border-blush-200/60 bg-white/70 p-5">
-            <p className="text-[12.5px] font-semibold text-charcoal-900">{title}</p>
-            <p className="mt-1.5 text-[12px] leading-6 text-charcoal-500">{body}</p>
+          <div key={title} className="rounded-2xl border border-mist-200 bg-white/70 p-5">
+            <p className="text-[12.5px] font-semibold text-ink-900">{title}</p>
+            <p className="mt-1.5 text-[12px] leading-6 text-ink-500">{body}</p>
           </div>
         ))}
       </div>

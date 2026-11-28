@@ -12,9 +12,9 @@ const UPDATED = '2026년 11월 28일';
 export default function PrivacyPage() {
   return (
     <div className="container-page max-w-3xl py-14">
-      <p className="eyebrow">Privacy</p>
-      <h1 className="mt-3 font-serif text-[30px] font-semibold text-charcoal-900">개인정보처리방침</h1>
-      <p className="mt-3 text-[11.5px] text-charcoal-400">시행일 {UPDATED}</p>
+      <p className="eyebrow">개인정보</p>
+      <h1 className="mt-3 text-[30px] font-extrabold text-ink-900">개인정보처리방침</h1>
+      <p className="mt-3 text-[11.5px] text-ink-400">시행일 {UPDATED}</p>
 
       <div className="prose-editorial mt-8">
         <p>

@@ -5,29 +5,53 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        blush: {
-          50: '#FFF7F8',
-          100: '#FDEBEE',
-          200: '#FADADD',
-          300: '#F4B8C4',
-          400: '#EFA0B0',
-          500: '#E27D92',
+        ink: {
+          900: '#111214',
+          800: '#1C1E21',
+          700: '#2C2F31',
+          600: '#3F433C',
+          500: '#52564E',
+          400: '#7B8074',
+          300: '#A9AE9F',
+          200: '#CFD3C6',
+          100: '#E4E7DC',
         },
-        cream: {
-          50: '#FFFDF9',
-          100: '#FAF4EE',
-          200: '#F3E9DE',
+        olive: {
+          50: '#F4F7EC',
+          100: '#EEF2E6',
+          200: '#DCE2D0',
+          300: '#C6D0B2',
+          400: '#93A271',
+          500: '#6F8342',
+          600: '#5D7034',
+          700: '#556B2F',
+          800: '#414F23',
         },
-        wine: {
-          500: '#8E243D',
-          600: '#7D2038',
-          700: '#6A1A2F',
+        mist: {
+          50: '#F7F8F5',
+          100: '#F1F3ED',
+          200: '#E6E8E0',
+          300: '#D9DCD2',
         },
-        charcoal: {
-          900: '#1E1E24',
-          700: '#3B3B45',
-          500: '#6B6B76',
-          400: '#8A8A94',
+        sand: {
+          50: '#FAF8F3',
+          100: '#F2EEE4',
+          200: '#E4DECE',
+        },
+        clay: {
+          100: '#F4EBE3',
+          200: '#E7D6C7',
+          700: '#7B5636',
+        },
+        khaki: {
+          100: '#EFEBD8',
+          200: '#E1DCC4',
+          700: '#685E31',
+        },
+        sage: {
+          100: '#E7EAE5',
+          200: '#D6DBD5',
+          700: '#4A554F',
         },
       },
       fontFamily: {
@@ -37,26 +61,21 @@ const config: Config = {
           '-apple-system',
           'BlinkMacSystemFont',
           'system-ui',
-          'Noto Sans KR',
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
           'sans-serif',
         ],
-        serif: ['"Noto Serif KR"', 'Apple SD Gothic Neo', 'serif'],
+      },
+      letterSpacing: {
+        tightest: '-0.04em',
       },
       boxShadow: {
-        card: '0 18px 40px -24px rgba(125, 32, 56, 0.35)',
-        soft: '0 10px 30px -20px rgba(30, 30, 36, 0.35)',
+        card: '0 1px 2px rgba(17, 18, 20, 0.04), 0 18px 40px -30px rgba(17, 18, 20, 0.35)',
+        soft: '0 1px 2px rgba(17, 18, 20, 0.05)',
+        lift: '0 2px 6px rgba(17, 18, 20, 0.04), 0 24px 48px -32px rgba(17, 18, 20, 0.4)',
       },
       borderRadius: {
         '4xl': '2rem',
-      },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-8px)' },
-        },
-      },
-      animation: {
-        float: 'float 6s ease-in-out infinite',
       },
     },
   },

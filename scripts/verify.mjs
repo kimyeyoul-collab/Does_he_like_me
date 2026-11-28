@@ -51,9 +51,9 @@ const browser = await chromium.launch();
   check(res?.status() === 200, `홈 200 (${res?.status()})`);
   await page.waitForTimeout(1500);
   const h1 = await page.locator('h1').first().innerText();
-  check(h1.includes('좋아할 확률'), `홈 히어로 문구: ${h1.replace(/\n/g, ' ')}`);
-  check(await page.getByRole('link', { name: /내 호감도 분석하기/ }).first().isVisible(), '홈 CTA 노출');
-  await page.screenshot({ path: path.join(outDir, 'dhlm-home.png'), fullPage: false });
+  check(h1.includes('좋아할까'), `홈 히어로 문구: ${h1.replace(/\n/g, ' ')}`);
+  check(await page.getByRole('link', { name: /호감도 테스트 시작/ }).first().isVisible(), '홈 CTA 노출');
+  await page.screenshot({ path: path.join(outDir, 'dhlm-olive-home.png'), fullPage: false });
 
   const content = [
     ['/mbti/intj/', 'INTJ'],
@@ -168,10 +168,10 @@ const browser = await chromium.launch();
   await page.getByRole('button', { name: '결과 보기' }).click();
   await page.waitForURL(/\/analysis\/result\//, { timeout: 15000 });
   await page.waitForTimeout(1200);
-  check(await page.getByText('Love Signal', { exact: true }).first().isVisible(), '결과 페이지 LOVE SIGNAL 표시');
+  check(await page.getByText('호감도', { exact: true }).first().isVisible(), '결과 페이지 호감도 게이지 표시');
   check(await page.getByText('실제 대화 분석').isVisible(), '대화 분석 섹션');
   check(await page.getByText('사주 원국과 궁합').isVisible(), '사주 원국 섹션');
-  await page.screenshot({ path: path.join(outDir, 'dhlm-result.png'), fullPage: false });
+  await page.screenshot({ path: path.join(outDir, 'dhlm-olive-result.png'), fullPage: false });
 
   await page.getByText('긍정 호감 신호').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
@@ -201,7 +201,7 @@ const browser = await chromium.launch();
   await page.getByRole('button', { name: '대화 없이 분석하기' }).click();
   await page.waitForURL(/\/analysis\/result\//, { timeout: 15000 });
   await page.waitForTimeout(900);
-  check(await page.getByText('REFERENCE INDEX').first().isVisible(), '대화 없이 분석 → 참고 지수 모드');
+  check(await page.getByText('참고 지수').first().isVisible(), '대화 없이 분석 → 참고 지수 모드');
   check(await page.getByText('대화 데이터가 없어 이 영역은 비어 있어요').isVisible(), '대화 없음 안내');
   check(errors.length === 0, `기본 분석 콘솔 에러 0건 ${errors.length ? `(→ ${errors.slice(0, 2).join(' | ')})` : ''}`);
   await context.close();
