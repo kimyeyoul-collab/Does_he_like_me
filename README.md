@@ -56,7 +56,7 @@ Settings → Pages → Source를 **GitHub Actions**로 바꾸는 방식으로 �
 
 | 경로 | 내용 |
 | --- | --- |
-| `/` | 히어로 한 덩어리(제목·고민하는 고양이·단일 CTA) + 편지 든 고양이 미니 카드 + 3포인트 신뢰 바. 그 아래로는 얇은 푸터뿐 |
+| `/` | 히어로: 제목·고민하는 고양이·한 줄 설명 → 편지 든 고양이 미니 카드('이것만 입력하면 된다냥') → 카드 바로 아래 단일 CTA('호감도 테스트 시작') → 3포인트 신뢰 바. 그 아래로는 얇은 푸터뿐. 헤더에는 CTA 없이 로고·사이트명(모바일) / + '자주 묻는 질문' 텍스트 링크(데스크톱)만 |
 | `/test` | `1. 정보 입력`(두 사람 별명·생년월일·MBTI) → `2. 카톡 대화`(TXT/붙여넣기, 선택, 대화 없이 바로 결과) → `3. 결과` |
 | `/analysis/result` | 호감도 점수·신뢰도·4영역, 긍정·주의 신호, 대화 지표, MBTI·사주 근거, 조언 (noindex) |
 | `/faq`, `/privacy`, `/terms`, `/contact` | FAQ(JSON-LD), 개인정보처리방침, 이용약관, 문의 안내 |
@@ -110,6 +110,7 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
   - 결과 화면에 프리미엄·홍보 배너 없음
   - 제거 페이지 `/mbti/`·`/saju/`·`/dating-guide/` 404, sitemap에서도 제외
   - 콘솔 에러·페이지 에러 0건
+- 2026-11-28 v6(피드백 반영): 헤더 우측 상단 '테스트 시작' 버튼 제거(데스크톱은 '자주 묻는 질문' 텍스트만), 홈 카피를 냥체로 바꾸고 CTA를 고양이 카드 아래로 이동 — 모바일·데스크톱 모두 카드 → 버튼 순서, 가로 스크롤 0, 콘솔 에러 0건 (`node scripts/verify-home-v6.mjs`)
 
 ## 디자인 시스템 (2026-11 재개편)
 
@@ -118,7 +119,7 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 - **토큰 위치**: `tailwind.config.ts`의 `ink / olive / mist / sand / clay / khaki / sage`, 공통 클래스는 `src/app/globals.css`(`.container-page`, `.eyebrow`, `.card`, `.btn-primary`(블랙 알약), `.btn-ghost`, `.btn-chip`, `.field-input`).
 - **매트 클레이 3D**: 유광 유리 대신 보송한 세라믹/클레이 입체감. `.btn-primary`·`.btn-ghost`·`.btn-chip-active`가 기본으로 쓰고, 큰 다크 판에는 `.card-matte-dark`, 작은 다크 배지에는 `.badge-matte-dark`, 흰 알약에는 `.btn-matte-light`를 붙입니다(그라데이션 + 안쪽 하이라이트/음영 + 부드러운 외곽 그림자).
 - **카피 원칙**: 영문 템플릿 라벨(`LOVE SIGNAL REPORT` 등)과 장식 이모지를 쓰지 않고, 짧은 한국어 라벨로만 표기합니다.
-- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로의 '입력할 것' 미니 카드 위에 올라앉아 있고, 결과 페이지 빈 상태와 공유 미리보기(`public/og-image.png`)에도 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다.
+- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로의 '이것만 입력하면 된다냥' 미니 카드 위에 올라앉아 있고, 결과 페이지 빈 상태와 공유 미리보기(`public/og-image.png`)에도 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다.
 - **마스코트 v3**: 헤더 로고는 목도리·몸통을 뺀 머리만 크롭한 `public/mascot-head.png`(512×512, `python3 scripts/make-mascot-head.py`), 홈 히어로 제목 오른쪽에는 턱을 괴고 고민하는 다른 자세의 고양이 `public/mascot-curious.png`(600×600, `python3 scripts/make-mascot-v3.py` · 원본 `downloads/char-cat-pose2.png`)를 씁니다. 둘 다 흰 배경을 고정밀 알파 역산으로 투명화한 PNG입니다.
 
 ## 디렉터리

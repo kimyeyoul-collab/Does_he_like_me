@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { asset } from '@/lib/site';
 
+/**
+ * 상단 헤더 — 왼쪽 고양이 머리 로고 + 사이트 이름만 남기고,
+ * 데스크톱에서만 오른쪽에 작은 '자주 묻는 질문' 텍스트 링크를 둔다.
+ * (본문 CTA와 중복되던 우측 상단 '테스트 시작 →' 버튼은 제거)
+ */
 export default function SiteHeader() {
   const pathname = usePathname() || '/';
   const isFaq = pathname.startsWith('/faq');
@@ -26,23 +31,15 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-          <Link
-            href="/faq"
-            aria-current={isFaq ? 'page' : undefined}
-            className={`hidden text-[12.5px] transition sm:inline ${
-              isFaq ? 'font-bold text-ink-900' : 'font-medium text-ink-500 hover:text-ink-900'
-            }`}
-          >
-            자주 묻는 질문
-          </Link>
-          <Link href="/test" className="btn-primary !px-4 !py-2 text-[12.5px] sm:!px-5 sm:!py-2.5 sm:text-[13px]">
-            테스트 시작
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-              <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </Link>
-        </div>
+        <Link
+          href="/faq"
+          aria-current={isFaq ? 'page' : undefined}
+          className={`hidden shrink-0 text-[12.5px] transition sm:inline ${
+            isFaq ? 'font-bold text-ink-900' : 'font-medium text-ink-500 hover:text-ink-900'
+          }`}
+        >
+          자주 묻는 질문
+        </Link>
       </div>
     </header>
   );
