@@ -34,7 +34,7 @@ export default function ScoreRing({ value, size = 168, stroke = 10, label, capti
         <span className="tnum mt-1 text-[42px] font-extrabold leading-none tracking-tightest text-ink-900">
           {clamped}
         </span>
-        <span className="mt-1 text-[11px] font-medium text-ink-300">/ 100</span>
+        <span className="mt-1 whitespace-nowrap text-[11px] font-medium text-ink-300">/ 100</span>
         {caption ? <span className="mt-1.5 text-[11px] font-semibold text-olive-700">{caption}</span> : null}
       </div>
     </div>

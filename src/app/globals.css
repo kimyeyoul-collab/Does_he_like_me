@@ -56,7 +56,7 @@
 
   /* 섹션 위 작은 라벨 — 영문 대문자 대신 짧은 한국어 */
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-[12px] font-semibold text-olive-700;
+    @apply inline-flex items-center gap-2 whitespace-nowrap text-[12px] font-semibold text-olive-700;
   }
 
   .eyebrow::before {

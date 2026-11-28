@@ -73,6 +73,8 @@ export async function captureReportImage(node: HTMLElement, nameHint: string): P
     height,
     pixelRatio,
     backgroundColor: '#ffffff',
+    // 복제본이 화면 가운데 정렬을 따라가면 이미지 안에서 오른쪽으로 밀려 잘리므로 여백을 없앤다.
+    style: { margin: '0' },
     // 웹폰트는 CDN에서 받아 오는데, 캡처할 때 그 CSS를 읽으려 하면 브라우저 보안 규칙(CORS)에 걸려
     // 콘솔에 오류가 쌓인다. 화면에 이미 그려진 글자는 기기 기본 한글 폰트로 그대로 찍히므로 폰트 내장은 건너뛴다.
     skipFonts: true,

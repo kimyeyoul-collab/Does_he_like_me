@@ -127,6 +127,7 @@ function LockedCard({ preview, onUnlock }: { preview: LockedPreview; onUnlock: (
         <button
           type="button"
           onClick={onUnlock}
+          data-capture-ignore="true"
           className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-olive-700 underline underline-offset-2 hover:text-olive-800"
         >
           잠긴 내용 열어보기 · 카카오페이 4,900원
