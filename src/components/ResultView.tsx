@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -12,6 +12,8 @@ import {
   loadResult,
 } from '@/lib/analyze';
 import { asset } from '@/lib/site';
+import { PAYMENT, isPaymentConnected, requestKakaoPayCheckout } from '@/lib/payment';
+import { captureReportImage, downloadBlob } from '@/lib/report-image';
 import ScoreRing from '@/components/ScoreRing';
 
 const LEVEL_BAR: Record<string, string> = {
@@ -20,6 +22,9 @@ const LEVEL_BAR: Record<string, string> = {
   steady: 'bg-olive-300',
   low: 'bg-olive-200',
 };
+
+/** 공유 시트로 내보낼 준비가 끝난 리포트 사진 */
+type PendingShare = { file: File; title: string; text: string };
 
 /** 받침에 맞춰 조사를 고른다. */
 function withJosa(word: string, withBatchim: string, without: string): string {
@@ -124,7 +129,7 @@ function LockedCard({ preview, onUnlock }: { preview: LockedPreview; onUnlock: (
           onClick={onUnlock}
           className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-olive-700 underline underline-offset-2 hover:text-olive-800"
         >
-          잠긴 내용 열어보기 · 4,900원
+          잠긴 내용 열어보기 · 카카오페이 4,900원
           <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -169,7 +174,7 @@ function CheckIcon() {
 
 function PaywallCard({ paywall, onOpen }: { paywall: PaywallView; onOpen: () => void }) {
   return (
-    <div className="card-matte-dark relative overflow-hidden rounded-[26px] px-5 py-7 text-white sm:px-8 sm:py-9">
+    <div className="card-matte-dark relative overflow-hidden rounded-[26px] px-5 py-7 text-white sm:px-8 sm:py-9" data-capture-ignore="true">
       <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-olive-500/20 blur-2xl" aria-hidden="true" />
 
       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[9.5px] font-bold tracking-[0.16em] text-olive-200">
@@ -205,7 +210,9 @@ function PaywallCard({ paywall, onOpen }: { paywall: PaywallView; onOpen: () => 
         <span className="rounded-full bg-ink-900 px-2.5 py-1 text-[11.5px] font-bold text-white">{paywall.priceLabel}</span>
       </button>
 
-      <p className="mt-3 text-center text-[10.5px] leading-4 text-mist-200/70">{paywall.totalLabel} · 추가 결제 없음</p>
+      <p className="mt-3 text-center text-[10.5px] leading-4 text-mist-200/70">
+        {paywall.totalLabel} · 추가 결제 없음
+      </p>
     </div>
   );
 }
@@ -216,6 +223,97 @@ export default function ResultView() {
   const [loaded, setLoaded] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  /** 공유 시트를 바로 열지 못했을 때(사파리 사용자 제스처 만료 등) 버튼으로 다시 시도할 파일 */
+  const [pendingShare, setPendingShare] = useState<PendingShare | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
+  const themName = result?.free.them.nickname ?? '';
+
+  /** 준비된 파일을 공유 시트로 내보낸다. 실패하면 파일로 내려받는다. */
+  const sharePhoto = useCallback(async (pending: PendingShare) => {
+    try {
+      await navigator.share({ files: [pending.file], title: pending.title, text: pending.text });
+      setPendingShare(null);
+      setPhotoNote('리포트 사진을 공유했어요. 공유 시트에서 ‘이미지 저장’을 누르면 사진첩에 들어가요.');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return; // 사용자가 닫음
+      downloadBlob(pending.file, pending.file.name);
+      setPendingShare(null);
+      setPhotoNote('공유가 막혀 파일로 저장했어요. 다운로드 폴더에서 확인해 주세요.');
+    }
+  }, []);
+
+  /** 리포트를 PNG 사진 한 장으로 저장한다. 모바일은 공유 시트, 그 외는 바로 다운로드. */
+  const saveReportPhoto = useCallback(async () => {
+    const node = reportRef.current;
+    if (!node || savingPhoto) return;
+    setSavingPhoto(true);
+    setPhotoNote(null);
+    setPendingShare(null);
+    try {
+      const image = await captureReportImage(node, result ? result.free.them.nickname : '리포트');
+      const file = new File([image.blob], image.fileName, { type: 'image/png' });
+      const pending: PendingShare = {
+        file,
+        title: '호감도 리포트',
+        text: result ? `${result.me.nickname} ♥ ${result.free.them.nickname} 호감도 리포트` : '호감도 리포트',
+      };
+      const shareData: ShareData = { files: [file], title: pending.title, text: pending.text };
+
+      if (typeof navigator !== 'undefined' && navigator.canShare?.(shareData) && navigator.share) {
+        try {
+          await navigator.share(shareData);
+          setPhotoNote('리포트 사진을 공유했어요. 공유 시트에서 ‘이미지 저장’을 누르면 사진첩에 들어가요.');
+          return;
+        } catch (err) {
+          // 사용자가 공유 시트를 닫은 경우만 조용히 끝낸다.
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          // 그 밖의 이유로 공유가 막히면(사용자 제스처 만료 등) 버튼으로 한 번 더 시도할 수 있게 둔다.
+          setPendingShare(pending);
+          setPhotoNote('사진을 만들었어요. 아래 ‘사진첩에 저장’을 누르면 저장할 수 있어요.');
+          return;
+        }
+      }
+
+      downloadBlob(image.blob, image.fileName);
+      const isIOS =
+        /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      setPhotoNote(
+        isIOS
+          ? '리포트 사진을 저장했어요. 아이폰 사파리에서는 공유 시트에서 ‘이미지 저장’을 누르면 사진첩에 들어가요.'
+          : '리포트 사진을 저장했어요. 다운로드 폴더에서 확인해 주세요.',
+      );
+    } catch {
+      setPhotoNote('사진을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    } finally {
+      setSavingPhoto(false);
+    }
+  }, [result, savingPhoto]);
+
+  /** 카카오페이 결제 시작점 — 서버가 붙기 전에는 결제가 진행되지 않는다고 그대로 알린다. */
+  const startKakaoPayCheckout = useCallback(async () => {
+    if (!isPaymentConnected()) {
+      setCheckoutNotice(
+        '지금은 결제 서버가 연결되지 않아 결제가 진행되지 않았어요. 결제된 금액은 없습니다.',
+      );
+      return;
+    }
+    try {
+      await requestKakaoPayCheckout({
+        orderId: `dhlm-${Date.now().toString(36)}`,
+        amount: PAYMENT.amount,
+        productName: PAYMENT.productName,
+      });
+      setCheckoutNotice('카카오페이 결제창으로 이동한 뒤 결제를 마치면 이 화면이 열려요.');
+    } catch {
+      setCheckoutNotice(
+        '카카오페이 결제를 시작하지 못했어요. 결제된 금액은 없습니다. 잠시 뒤 다시 시도해 주세요.',
+      );
+    }
+  }, []);
 
   useEffect(() => {
     setResult(loadResult());
@@ -287,14 +385,16 @@ export default function ResultView() {
   }
 
   const { free, premium, paywall, locked } = result;
-  const themName = free.them.nickname;
   const lowConfidence = free.confidence < 50;
 
   const lockedOf = (key: LockedPreview['key']) => locked.find((l) => l.key === key) ?? locked[0];
-  const openPaywall = () => setPaywallOpen(true);
+  const openPaywall = () => {
+    setCheckoutNotice(null);
+    setPaywallOpen(true);
+  };
 
   return (
-    <div className="container-page max-w-4xl pb-20">
+    <div className="container-page max-w-4xl pb-20" ref={reportRef}>
       {/* 헤더 */}
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-mist-200 py-6">
         <div>
@@ -306,9 +406,15 @@ export default function ResultView() {
             {dateText} · {result.mode === 'full' ? '카톡 대화까지 반영' : '대화 없이 기본 분석'} · {result.situation.relation}
           </p>
         </div>
-        <div className="flex gap-2 print:hidden">
-          <button type="button" onClick={() => window.print()} className="btn-ghost !py-2.5 text-[12px]">
-            PDF로 저장
+        <div className="flex flex-wrap justify-end gap-2 print:hidden" data-capture-ignore="true">
+          <button
+            type="button"
+            onClick={saveReportPhoto}
+            disabled={savingPhoto}
+            aria-busy={savingPhoto}
+            className="btn-ghost !py-2.5 text-[12px] disabled:opacity-60"
+          >
+            {savingPhoto ? '이미지 만드는 중...' : '사진으로 저장'}
           </button>
           <Link href="/test" className="btn-primary !py-2.5 text-[12px]">
             다시 분석
@@ -316,9 +422,40 @@ export default function ResultView() {
         </div>
       </div>
 
+      {/* 사진 저장 안내 (캡처에는 들어가지 않는다) */}
+      <div aria-live="polite" data-capture-ignore="true">
+        {photoNote ? (
+          <p className="mt-3 rounded-xl bg-mist-50 px-4 py-2.5 text-[11.5px] leading-5 text-ink-600">
+            {photoNote}
+          </p>
+        ) : null}
+        {pendingShare ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => sharePhoto(pendingShare)}
+              className="btn-primary !py-2.5 text-[12px]"
+            >
+              사진첩에 저장
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                downloadBlob(pendingShare.file, pendingShare.file.name);
+                setPendingShare(null);
+                setPhotoNote('리포트 사진을 저장했어요. 다운로드 폴더에서 확인해 주세요.');
+              }}
+              className="btn-ghost !py-2.5 text-[12px]"
+            >
+              파일로 내려받기
+            </button>
+          </div>
+        ) : null}
+      </div>
+
       {/* 무료/유료 비율 */}
       {!unlocked ? (
-        <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden">
+        <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden" data-capture-ignore="true">
           <div className="flex items-center justify-between text-[11px] font-semibold">
             <span className="text-olive-800">지금 열린 부분 · 무료 50%</span>
             <span className="text-ink-400">잠긴 부분 · 유료 50%</span>
@@ -778,7 +915,7 @@ export default function ResultView() {
 
       {/* ⑦ 결제 유도 — 잠금이 풀리면 사라진다 */}
       {!unlocked ? (
-        <section id="premium" className="py-9 sm:py-11">
+        <section id="premium" className="py-9 sm:py-11" data-capture-ignore="true">
           <PaywallCard paywall={paywall} onOpen={openPaywall} />
           <p className="mt-3 text-center text-[10.5px] leading-5 text-ink-400">{paywall.note}</p>
         </section>
@@ -786,7 +923,7 @@ export default function ResultView() {
 
       <section className="border-t border-mist-200 pt-4">
         <p className="text-[11px] leading-5 text-ink-500">{result.disclaimer}</p>
-        <div className="mt-3 flex flex-wrap gap-3 print:hidden">
+        <div className="mt-3 flex flex-wrap gap-3 print:hidden" data-capture-ignore="true">
           <Link href="/test" className="text-[11px] font-medium text-olive-700 underline underline-offset-2">
             다시 분석하기
           </Link>
@@ -822,20 +959,63 @@ export default function ResultView() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[9.5px] font-bold tracking-[0.14em] text-olive-700">LOVE SIGNAL PREMIUM</span>
-              <span className="tnum text-[12px] font-extrabold text-ink-900">4,900원</span>
+              <span className="text-[9.5px] font-bold tracking-[0.14em] text-olive-700">{PAYMENT.productName}</span>
+              <span className="tnum text-[12px] font-extrabold text-ink-900">{PAYMENT.amountLabel}</span>
             </div>
             <h3 id="paywall-title" className="mt-3 text-[18px] font-extrabold tracking-tightest text-ink-900">
-              결제 연결 전이에요
+              카카오페이 결제 연결 전이에요
             </h3>
             <p className="mt-2.5 text-[12.5px] leading-6 text-ink-600">
-              지금은 GitHub Pages 정적 버전이라 결제 기능이 아직 연결되지 않았어요. 서버와 결제를 연결하면 4,900원
-              결제 후 이 화면에서 바로 잠금이 풀립니다.
+              지금 배포된 화면은 결제 서버가 없는 정적 페이지라서 카카오페이 결제를 실제로 진행할 수 없어요.
+              결제는 백엔드 서버(Vercel 등)와 카카오페이·포트원 가맹점 키를 연결한 뒤에 열립니다.
             </p>
-            <p className="mt-3 rounded-xl bg-mist-50 px-4 py-3 text-[11.5px] leading-5 text-ink-500">
-              결제가 연결되면 12개월 흐름의 이유, 대화 속 호감 신호, 가장 좋은 날짜 TOP 3까지 한 번에 열려요.
-            </p>
-            <button type="button" onClick={() => setPaywallOpen(false)} className="btn-primary mt-5 w-full !py-3.5 text-[13px]">
+
+            <div className="mt-3 rounded-xl bg-mist-50 px-4 py-3">
+              <p className="text-[10.5px] font-bold text-ink-400">결제 수단</p>
+              <p className="mt-1 text-[12px] font-semibold text-ink-900">{PAYMENT.summaryLabel}</p>
+              <p className="mt-1 text-[11px] leading-5 text-ink-500">
+                결제가 연결되면 이 화면의 잠긴 부분(4·5·6번)이 바로 열리고, 추가 결제는 없어요.
+              </p>
+            </div>
+
+            <div className="mt-3 rounded-xl border border-mist-200 px-4 py-3">
+              <p className="text-[10.5px] font-bold text-ink-400">연결 준비 중인 것</p>
+              <ul className="mt-1.5 space-y-1 text-[11px] leading-5 text-ink-600">
+                <li>· 결제 서버(Vercel 등)에 카카오페이 결제 준비·승인 API 올리기</li>
+                <li>· 카카오페이(또는 포트원) 가맹점 키·CID 등록하기</li>
+                <li>· 승인 금액을 서버에서 확인한 뒤 잠금 풀기</li>
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={startKakaoPayCheckout}
+              data-capture-ignore="true"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3.5 text-[13px] font-extrabold text-[#191919] transition active:translate-y-px"
+            >
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+                <path d="M10 3c-4 0-7.2 2.5-7.2 5.6 0 2 1.3 3.7 3.3 4.7l-.8 3 3.3-2.1c.5.1.9.1 1.4.1 4 0 7.2-2.5 7.2-5.7S14 3 10 3Z" />
+              </svg>
+              카카오페이로 결제하기 · {PAYMENT.amountLabel}
+            </button>
+
+            <div aria-live="polite">
+              {checkoutNotice ? (
+                <p className="mt-2.5 rounded-xl bg-clay-100 px-4 py-2.5 text-[11px] leading-5 text-clay-700">
+                  {checkoutNotice}
+                </p>
+              ) : (
+                <p className="mt-2 text-center text-[10.5px] leading-4 text-ink-400">
+                  지금 버튼을 눌러도 결제는 진행되지 않아요.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPaywallOpen(false)}
+              className="btn-primary mt-4 w-full !py-3.5 text-[13px]"
+            >
               닫기
             </button>
           </div>

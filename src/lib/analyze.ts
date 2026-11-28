@@ -8,6 +8,7 @@ import {
 } from './saju';
 import { analyzeChat, ChatAnalysis, parseChat, ParsedChat, extractSignalQuotes, QuoteSignal } from './chat-analyzer';
 import { mbtiCompatibility, MbtiCompat, mbtiByCode } from './mbti';
+import { PAYMENT } from './payment';
 import {
   DateView,
   HeroView,
@@ -863,7 +864,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   ];
 
   const paywall: PaywallView = {
-    productName: 'LOVE SIGNAL PREMIUM',
+    productName: PAYMENT.productName,
     headline: `${themName}의 마음이 움직이는 때가 궁금하지 않나요?`,
     subline: '언제 연락하면 좋은지, 어떻게 다가가면 되는지가 아직 잠겨 있어요.',
     items: [
@@ -874,9 +875,9 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
       '다가가는 방법 · 피해야 할 행동 · 액션 플랜',
     ],
     ctaLabel: '상세 분석 리포트 열어보기',
-    priceLabel: '4,900원',
-    totalLabel: '4,900원 · 1회 결제',
-    note: '서버와 결제를 연결하면 4,900원 결제 후 이 화면에서 바로 잠금이 풀립니다.',
+    priceLabel: PAYMENT.amountLabel,
+    totalLabel: PAYMENT.summaryLabel,
+    note: '지금은 결제 연결 전이에요. 연결이 끝나면 이 화면에서 바로 결제할 수 있습니다.',
   };
 
   return {

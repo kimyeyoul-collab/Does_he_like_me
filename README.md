@@ -127,14 +127,14 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 ```
 src/app/          라우트 (홈, test, analysis/result, faq, privacy, terms, contact)
 src/components/   헤더·푸터·TestWizard·ResultView·ScoreRing·FaqAccordion·JsonLd
-src/lib/          saju / mbti / chat-analyzer / analyze / samples / faq / site
+src/lib/          saju / mbti / chat-analyzer / analyze / payment(카카오페이 스텁) / report-image(PNG 저장) / samples / faq / site
 scripts/          test-saju.ts (사주 검증), verify.mjs (Playwright 검증), make-mascot.py · make-mascot-v3.py · make-mascot-head.py (마스코트 누끼), deploy-pages.sh
 public/           favicon.svg, og-image.png, mascot.png, mascot-avatar.png, mascot-head.png, mascot-curious.png, .nojekyll
 ```
 
 ## 남은 단계 (MVP 이후)
 
-- 토스페이먼츠 등 국내 PG 연동과 서버 측 결제 검증
+- 카카오페이(또는 포트원) 연동과 서버 측 결제 검증 — `src/lib/payment.ts`의 `requestKakaoPayCheckout()`·`verifyKakaoPayPayment()` 몸통만 서버 API로 교체
 - Supabase 기반 계정·분석 기록 동기화(현재는 기기 로컬 저장)
 - 캡처 이미지 OCR 입력
 - Google Search Console / 네이버 서치어드바이저 등록 (도메인 확정 후)

@@ -12,6 +12,7 @@
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
+    "html-to-image": "^1.11.13",
     "korean-lunar-calendar": "^0.4.0",
     "next": "15.5.29",
     "react": "19.1.1",
