@@ -1,0 +1,115 @@
+# 걔가 날 좋아할 확률 (Does He Like Me?)
+
+사주(四柱) 만세력 계산 + MBTI 16유형 + 실제 카카오톡 대화 분석을 한 번에 엮은 호감 신호 리포트 웹 서비스입니다.
+Next.js App Router + TypeScript + Tailwind CSS로 만들었고, **정적 내보내기(`output: 'export'`)** 로 GitHub Pages에 바로 배포할 수 있습니다.
+
+```
+프로젝트 경로: projects/does-he-like-me
+```
+
+## 빠르게 실행하기
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run typecheck    # tsc --noEmit
+npm run build        # out/ 에 정적 파일 생성
+npx serve out        # 빌드 결과 확인 (또는 python3 -m http.server -d out)
+```
+
+## 배포 (GitHub Pages)
+
+`next.config.mjs`는 아래 두 환경변수를 받습니다.
+
+| 변수 | 로컬 | GitHub Pages (프로젝트 저장소) | GitHub Pages (사용자 저장소 `owner.github.io`) |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_BASE_PATH` | 빈 문자열 | `/{repo-name}` | 빈 문자열 |
+| `NEXT_PUBLIC_SITE_URL` | 기본값(`https://example.github.io`) | `https://{owner}.github.io` | `https://{owner}.github.io` |
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/does-he-like-me NEXT_PUBLIC_SITE_URL=https://example.github.io npm run build
+```
+
+`.github/workflows/deploy.yml`에 Pages 배포 워크플로를 넣어 두었습니다. 워크플로가 저장소 소유자·이름으로
+`NEXT_PUBLIC_SITE_URL`과 `NEXT_PUBLIC_BASE_PATH`를 자동 주입하므로, 소스에는 개인 계정 정보가 들어 있지 않습니다. 저장소를 만들고 `main`에 푸시한 뒤
+Settings → Pages → Source를 **GitHub Actions**로 바꾸면 자동 배포됩니다.
+(`public/.nojekyll`이 포함되어 `_next` 디렉터리가 무시되지 않습니다.)
+
+## 구현 범위
+
+### 페이지
+
+| 경로 | 내용 |
+| --- | --- |
+| `/` | 히어로, 분석 3단계, MBTI·사주 하이라이트, 대화 분석 예시, FAQ, CTA |
+| `/test` | 4단계 입력(나 → 상대 → 관계/상황 → 대화), 샘플 대화 3종, TXT 업로드, 붙여넣기, 화자 선택, 이름 마스킹 |
+| `/analysis/result` | LOVE SIGNAL SCORE, 신뢰도, 4영역 점수, 긍정·주의 신호, 대화 10지표, MBTI·사주 원국, 조언, 프리미엄 미리보기 (noindex) |
+| `/mbti`, `/mbti/[type]` | 16유형 전체 · 유형별 성향/호감 행동 11가지/연락/플러팅/질투/관심 변화/주의점 |
+| `/saju`, `/saju/[ilju]` | 60갑자 전체 · 일주별 성격/연애/호감 표현/연락/장점/주의/잘 맞는 일주 |
+| `/dating-guide`, `/dating-guide/[slug]` | 카톡 호감 신호, 선톡의 의미, 회피형 행동, 소개팅 애프터, 사주 궁합 보는 법 |
+| `/faq`, `/privacy`, `/terms`, `/contact` | FAQ(JSON-LD), 개인정보처리방침, 이용약관, 문의 안내 |
+| `/sitemap.xml`, `/robots.txt` | 정적 생성, `/analysis/` 색인 제외 |
+
+### 사주 계산 (`src/lib/saju.ts`)
+
+모든 값은 AI 추측이 아니라 결정론적으로 계산합니다.
+
+- **년주**: 태양 황경 315°(입춘) 시각을 Meeus 저정밀 태양 위치식으로 구해 비교 (예: 2020-02-04 18:03 KST 전후로 년주가 바뀜)
+- **월주**: 태양 황경 15° 간격(12절)으로 월지 결정, 년간에 따른 월간 배속
+- **일주**: 1900-01-01(갑술일) 기준 60갑자 오프셋. KARI 음양력 라이브러리의 일주와 12개 표본 교차 검증
+- **시주**: 일간 기준 시간 천간, 출생지 경도 보정(태양시 근사), 23시 이후는 다음 날 일주(조자시)
+- **음력**: `korean-lunar-calendar`(KARI 기준)로 양력 변환
+- **부가**: 오행 분포, 십성(지장간 포함), 십이운성, 도화·홍염·역마·화개, 육합·삼합·충·형·파·해·원진 기반 배우자궁 궁합
+
+`scripts/test-saju.ts`로 검증합니다.
+
+```bash
+npm run test:saju       # 사주 엔진 34개 케이스
+npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
+```
+
+### 대화 분석 (`src/lib/chat-analyzer.ts`)
+
+- 카카오톡 TXT 3형식(PC / Android / iOS) + `이름 : 내용` 자유 텍스트 파싱, 여러 줄 메시지 병합
+- 화자 자동 분리, 내 이름 선택, 이름 마스킹
+- 10개 지표: 선톡 비율, 답장 속도, 질문 빈도, 대화 지속성, 감정 표현, 관심 표현, 기억·맥락, 만남 의지, 대화 변화, 상호성
+- 지표마다 실제 메시지 인용 근거 + 점수 + 해석, 시간 정보가 없으면 해당 지표를 가중치에서 제외
+- 메시지 수·기간·시간 정보·발화 균형으로 **분석 신뢰도**를 별도 산출
+
+### 점수 (`src/lib/analyze.ts`)
+
+- 실제 행동 35% · 대화 패턴 35% · MBTI 15% · 사주 15% (초기 설계 가중치)
+- 대화가 없거나 8개 미만이면 **확률로 단정하지 않고** `성향 궁합 참고 지수`로 전환, 신뢰도 하향, 대화 가중치 제외
+- 결과·입력값은 `localStorage`에만 저장하며 서버 전송이 없습니다. 결과 화면에서 즉시 삭제 가능
+
+## 검증 결과
+
+- `npx tsc --noEmit` 통과 (에러 0)
+- `npm run build` 성공 · 정적 페이지 96개 생성
+- 사주 엔진 자체 테스트 34/34 통과
+  - 일주는 KARI 기준 음양력 라이브러리의 간지와 12개 표본 대조 일치
+  - 2026-11-28 → `병오년 기해월 병오일`로 외부 만세력(사주길·12zi 등)과 일치
+- Playwright (데스크톱 1280×900, 모바일 390×844)
+  - 홈, `/test` 4단계 입력 → 샘플 대화 → `/analysis/result` 생성 확인
+  - `/mbti/intj/`, `/saju/gapja/`, `/dating-guide/kakao-signals/`, `/faq/`, `/privacy/` 접속 확인
+  - 대화 없이 분석 → 참고 지수 모드 / 대화 없음 안내 확인
+  - 프리미엄 리포트 미리보기 토글 확인
+  - 콘솔 에러·페이지 에러 0건
+- GitHub Pages `basePath=/dhlm` 빌드로 하위 경로 서빙 확인 (정적 자산·링크 프리픽스, 200, 콘솔 에러 0)
+
+## 디렉터리
+
+```
+src/app/          라우트 (홈, test, analysis/result, mbti, saju, dating-guide, faq, privacy, terms, contact)
+src/components/   헤더·푸터·TestWizard·ResultView·ScoreRing·FaqAccordion·JsonLd
+src/lib/          saju / mbti / ilju / chat-analyzer / analyze / samples / guides / faq / site
+scripts/          test-saju.ts (사주 검증), verify.mjs (Playwright 검증)
+public/           favicon.svg, og-image.png, .nojekyll
+```
+
+## 남은 단계 (MVP 이후)
+
+- 토스페이먼츠 등 국내 PG 연동과 서버 측 결제 검증
+- Supabase 기반 계정·분석 기록 동기화(현재는 기기 로컬 저장)
+- 캡처 이미지 OCR 입력
+- Google Search Console / 네이버 서치어드바이저 등록 (도메인 확정 후)
