@@ -74,6 +74,8 @@ export interface PlanView {
   dates: DateView[];
   actions: string[];
   closing: string;
+  /** 가장 흐름이 좋은 달 안내 */
+  monthLine: string;
 }
 
 export interface InsightContext {
@@ -482,7 +484,17 @@ function bondLine(bond: BondKind): string {
 }
 
 export function buildPlan(ctx: InsightContext): PlanView {
-  const picks = bestDays(ctx.meChart, ctx.themChart, ctx.today, 3, 200);
+  const flow = [...monthlyFlow(ctx.meChart, ctx.themChart, ctx.today, 12)].sort((a, b) => b.score - a.score);
+  const peakMonth = flow[0];
+  const secondMonth = flow[1];
+  const horizonDays = 200;
+  const horizonEnd = new Date(ctx.today.getFullYear(), ctx.today.getMonth(), ctx.today.getDate() + horizonDays);
+  const inHorizon = (p: MonthFlowPoint) => new Date(p.year, p.month - 1, 1) <= horizonEnd;
+
+  const picks = bestDays(ctx.meChart, ctx.themChart, ctx.today, 3, horizonDays, [
+    { year: peakMonth.year, month: peakMonth.month, bonus: inHorizon(peakMonth) ? 16 : 0 },
+    { year: secondMonth.year, month: secondMonth.month, bonus: inHorizon(secondMonth) ? 6 : 0 },
+  ]);
   const nowYear = ctx.today.getFullYear();
 
   const dates: DateView[] = picks.map((c) => {
@@ -498,6 +510,12 @@ export function buildPlan(ctx: InsightContext): PlanView {
       tip: RELATION_TIP[ctx.relation] ?? RELATION_TIP['기타'],
     };
   });
+
+  const peakLabel = `${peakMonth.year}년 ${peakMonth.month}월`;
+  const firstInPeak = picks[0] && picks[0].year === peakMonth.year && picks[0].month === peakMonth.month;
+  const monthLine = firstInPeak
+    ? `가장 흐름이 좋은 달은 ${peakLabel}이에요. 그래서 그 달 안에서 날짜를 골랐어요.`
+    : `가장 흐름이 좋은 달은 ${peakLabel}이고, 그중 가까운 날부터 골랐어요.`;
 
   const first = dates[0];
   const quote = ctx.quotes[0];
@@ -536,5 +554,5 @@ export function buildPlan(ctx: InsightContext): PlanView {
 
   const closing = `너와 ${josa(ctx.themName, '은', '는')} ${bondLine(ctx.bond)}. 한 번에 다 하려고 하지 말고, 이번 주엔 한 걸음만 해보라냥.`;
 
-  return { dates, actions, closing };
+  return { dates, actions, closing, monthLine };
 }

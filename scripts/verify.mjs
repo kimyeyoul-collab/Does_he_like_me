@@ -160,9 +160,9 @@ const browser = await chromium.launch();
   await page.waitForTimeout(1000);
 
   const resultText = await page.locator('body').innerText();
-  check(resultText.includes('실제 대화 분석'), '결과: 대화 분석 섹션');
-  check(resultText.includes('사주 원국과 궁합'), '결과: 사주 섹션');
-  check(resultText.includes('관계 발전을 위한 조언'), '결과: 조언 섹션');
+  check(resultText.includes('호감도 점수'), '결과: 호감도 점수 섹션');
+  check(resultText.includes('실제 대화에서 잡힌 장면'), '결과: 성향·대화 인용 섹션');
+  check(resultText.includes('이렇게 하라냥'), '결과: 날짜·행동 추천 섹션');
   for (const word of FORBIDDEN) {
     check(!resultText.includes(word), `결과에 "${word}" 없음`);
   }
@@ -241,7 +241,7 @@ const browser = await chromium.launch();
   await page.waitForTimeout(1000);
   const mResult = await page.locator('body').innerText();
   check(mResult.includes('호감도'), '모바일 결과: 호감도 점수');
-  check(mResult.includes('실제 대화 분석'), '모바일 결과: 대화 분석');
+  check(mResult.includes('월별 연애 흐름'), '모바일 결과: 월별 흐름');
   const resultOverflow = await page.evaluate(() => ({
     doc: document.documentElement.scrollWidth,
     win: window.innerWidth,

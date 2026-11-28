@@ -786,6 +786,7 @@ export function bestDays(
   from: Date = new Date(),
   count = 3,
   horizonDays = 200,
+  preferredMonths: { year: number; month: number; bonus: number }[] = [],
 ): DayFlowCandidate[] {
   const candidates: DayFlowCandidate[] = [];
   const themCharms = charmBranches(them);
@@ -808,8 +809,10 @@ export function bestDays(
 
     const themDelta = BOND_DELTA[themSignal.bond] + FLOW_DELTA[themSignal.flow] + (themSignal.charm ? 8 : 0);
     const meDelta = BOND_DELTA[meSignal.bond] + FLOW_DELTA[meSignal.flow] + (meSignal.charm ? 6 : 0);
+    // 흐름이 좋은 달에 있는 날은 우선순위를 더 준다(달 → 날 순서로 고르기 위해).
+    const monthBonus = preferredMonths.find((p) => p.year === y && p.month === m)?.bonus ?? 0;
     // 점수는 '그 사람 기운과 얼마나 자연스럽게 이어지는지'가 중심. 조금 먼 날은 살짝 감점.
-    const score = clampRound(52 + themDelta * 0.78 + meDelta * 0.42 - offset * 0.035, 30, 98);
+    const score = clampRound(52 + themDelta * 0.78 + meDelta * 0.42 - offset * 0.035 + monthBonus, 30, 98);
     candidates.push({ year: y, month: m, day, offset, score, them: themSignal, me: meSignal });
   }
 
@@ -821,5 +824,5 @@ export function bestDays(
     if (picked.some((p) => Math.abs(p.offset - c.offset) < 12)) continue;
     picked.push(c);
   }
-  return picked.sort((a, b) => a.offset - b.offset);
+  return picked.sort((a, b) => b.score - a.score || a.offset - b.offset);
 }

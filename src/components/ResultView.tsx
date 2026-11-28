@@ -365,7 +365,10 @@ export default function ResultView() {
         </div>
 
         {/* 좋은 날짜 */}
-        <div className="mt-6 grid gap-2.5 sm:grid-cols-3">
+        <p className="mt-5 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium leading-6 text-olive-900">
+          {plan.monthLine}
+        </p>
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
           {plan.dates.map((d, i) => (
             <div
               key={d.iso}
