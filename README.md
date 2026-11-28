@@ -56,14 +56,13 @@ Settings → Pages → Source를 **GitHub Actions**로 바꾸는 방식으로 �
 
 | 경로 | 내용 |
 | --- | --- |
-| `/` | 히어로(단일 CTA·3가지 안내 카드), 리포트 구성, 진행 순서, MBTI·사주 하이라이트, 대화 분석 지표, FAQ, CTA |
-| `/test` | 3단계 입력(두 사람 정보 → 카톡 대화(선택) → 결과), 년/월/일 선택, MBTI 4×4 그리드, TXT 업로드·붙여넣기, 카톡 내보내기 안내, 대화 없이 바로 결과 |
-| `/analysis/result` | LOVE SIGNAL SCORE, 신뢰도, 4영역 점수, 긍정·주의 신호, 대화 10지표, MBTI·사주 원국, 조언, 프리미엄 미리보기 (noindex) |
-| `/mbti`, `/mbti/[type]` | 16유형 전체 · 유형별 성향/호감 행동 11가지/연락/플러팅/질투/관심 변화/주의점 |
-| `/saju`, `/saju/[ilju]` | 60갑자 전체 · 일주별 성격/연애/호감 표현/연락/장점/주의/잘 맞는 일주 |
-| `/dating-guide`, `/dating-guide/[slug]` | 카톡 호감 신호, 선톡의 의미, 회피형 행동, 소개팅 애프터, 사주 궁합 보는 법 |
+| `/` | 히어로 한 덩어리(제목·고민하는 고양이·단일 CTA) + 편지 든 고양이 미니 카드 + 3포인트 신뢰 바. 그 아래로는 얇은 푸터뿐 |
+| `/test` | `1. 정보 입력`(두 사람 별명·생년월일·MBTI) → `2. 카톡 대화`(TXT/붙여넣기, 선택, 대화 없이 바로 결과) → `3. 결과` |
+| `/analysis/result` | 호감도 점수·신뢰도·4영역, 긍정·주의 신호, 대화 지표, MBTI·사주 근거, 조언 (noindex) |
 | `/faq`, `/privacy`, `/terms`, `/contact` | FAQ(JSON-LD), 개인정보처리방침, 이용약관, 문의 안내 |
 | `/sitemap.xml`, `/robots.txt` | 정적 생성, `/analysis/` 색인 제외 |
+
+> 2026-11-28 개편으로 `/mbti`, `/saju`, `/dating-guide`(연애 가이드) 콘텐츠 페이지와 관련 라이브러리·섹션을 모두 제거했습니다. 사용자는 `정보 입력 → 결과` 두 단계만 보면 됩니다.
 
 ### 사주 계산 (`src/lib/saju.ts`)
 
@@ -100,18 +99,17 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 ## 검증 결과
 
 - `npx tsc --noEmit` 통과 (에러 0)
-- `npm run build` 성공 · 정적 페이지 96개 생성
+- `npm run build` 성공 · 정적 페이지 12개(홈·테스트·결과·FAQ·약관·문의·404·robots·sitemap)
 - 사주 엔진 자체 테스트 34/34 통과
   - 일주는 KARI 기준 음양력 라이브러리의 간지와 12개 표본 대조 일치
   - 2026-11-28 → `병오년 기해월 병오일`로 외부 만세력(사주길·12zi 등)과 일치
-- Playwright (데스크톱 1280×900, 모바일 390×844)
-  - 홈, `/test` 3단계 입력 → TXT 대화 → `/analysis/result` 생성 확인
-  - 모바일 상단 탭 3개(호감도 테스트·연애 가이드·자주 묻는 질문) 잘림/가로 스크롤 없음
-  - `/mbti/intj/`, `/saju/gapja/`, `/dating-guide/kakao-signals/`, `/faq/`, `/privacy/` 접속 확인
-  - 대화 없이 분석 → 참고 지수 모드 / 대화 없음 안내 확인
-  - 프리미엄 리포트 미리보기 토글 확인
+- Playwright 라이브(https://kimyeyoul-collab.github.io/Does_he_like_me) 검증, 데스크톱 1280×900·모바일 390×844
+  - 홈·헤더·푸터에 연애 가이드/MBTI/사주 링크·섹션 없음, 헤더 1줄(모바일 57px·데스크톱 65px), 모바일 2줄 탭 없음
+  - 모바일 홈 전체 높이 854px로 한 화면 안에 들어옴, 가로 스크롤 없음
+  - `/test` 입력 → TXT 대화 → `/analysis/result` 생성, 대화 없이 분석(참고 지수) 모두 확인
+  - 결과 화면에 프리미엄·홍보 배너 없음
+  - 제거 페이지 `/mbti/`·`/saju/`·`/dating-guide/` 404, sitemap에서도 제외
   - 콘솔 에러·페이지 에러 0건
-- GitHub Pages `basePath=/dhlm` 빌드로 하위 경로 서빙 확인 (정적 자산·링크 프리픽스, 200, 콘솔 에러 0)
 
 ## 디자인 시스템 (2026-11 재개편)
 
@@ -120,15 +118,15 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 - **토큰 위치**: `tailwind.config.ts`의 `ink / olive / mist / sand / clay / khaki / sage`, 공통 클래스는 `src/app/globals.css`(`.container-page`, `.eyebrow`, `.card`, `.btn-primary`(블랙 알약), `.btn-ghost`, `.btn-chip`, `.field-input`).
 - **매트 클레이 3D**: 유광 유리 대신 보송한 세라믹/클레이 입체감. `.btn-primary`·`.btn-ghost`·`.btn-chip-active`가 기본으로 쓰고, 큰 다크 판에는 `.card-matte-dark`, 작은 다크 배지에는 `.badge-matte-dark`, 흰 알약에는 `.btn-matte-light`를 붙입니다(그라데이션 + 안쪽 하이라이트/음영 + 부드러운 외곽 그림자).
 - **카피 원칙**: 영문 템플릿 라벨(`LOVE SIGNAL REPORT` 등)과 장식 이모지를 쓰지 않고, 짧은 한국어 라벨로만 표기합니다.
-- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로에서 '3가지 한눈에 보기' 안내 카드 위에 큼직하게 서 있고, 결과·테스트 페이지에서는 `public/mascot-avatar.png`(머리 크롭)를 64~72px 원형 아바타로 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다. 공유 미리보기(`public/og-image.png`)에도 마스코트를 포함했고, 파비콘도 같은 팔레트입니다.
+- **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로의 '입력할 것' 미니 카드 위에 올라앉아 있고, 결과 페이지 빈 상태와 공유 미리보기(`public/og-image.png`)에도 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다.
 - **마스코트 v3**: 헤더 로고는 목도리·몸통을 뺀 머리만 크롭한 `public/mascot-head.png`(512×512, `python3 scripts/make-mascot-head.py`), 홈 히어로 제목 오른쪽에는 턱을 괴고 고민하는 다른 자세의 고양이 `public/mascot-curious.png`(600×600, `python3 scripts/make-mascot-v3.py` · 원본 `downloads/char-cat-pose2.png`)를 씁니다. 둘 다 흰 배경을 고정밀 알파 역산으로 투명화한 PNG입니다.
 
 ## 디렉터리
 
 ```
-src/app/          라우트 (홈, test, analysis/result, mbti, saju, dating-guide, faq, privacy, terms, contact)
+src/app/          라우트 (홈, test, analysis/result, faq, privacy, terms, contact)
 src/components/   헤더·푸터·TestWizard·ResultView·ScoreRing·FaqAccordion·JsonLd
-src/lib/          saju / mbti / ilju / chat-analyzer / analyze / samples / guides / faq / site
+src/lib/          saju / mbti / chat-analyzer / analyze / samples / faq / site
 scripts/          test-saju.ts (사주 검증), verify.mjs (Playwright 검증), make-mascot.py · make-mascot-v3.py · make-mascot-head.py (마스코트 누끼), deploy-pages.sh
 public/           favicon.svg, og-image.png, mascot.png, mascot-avatar.png, mascot-head.png, mascot-curious.png, .nojekyll
 ```
