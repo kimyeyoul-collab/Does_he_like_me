@@ -117,8 +117,10 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 - **팔레트**: 블랙·올리브 그린 미니멀. 배경 화이트(`#FFFFFF`) / 소프트 스톤(`#F7F8F5`), 포인트 다크 `#111214`·`#1C1E21`, 포인트 올리브 `#556B2F`·`#5D7034`·`#6F8342`(틴트 `#EEF2E6`, 보더 `#DCE2D0`), 본문 `#111214`·`#52564E`. 블러시 핑크·와인·보라 계열은 전부 제거했습니다.
 - **타이포**: Pretendard 단일 산세리프(제목 800, 자간 `-0.03em`, 숫자 `tabular-nums`). Noto Serif KR은 로드하지 않습니다.
 - **토큰 위치**: `tailwind.config.ts`의 `ink / olive / mist / sand / clay / khaki / sage`, 공통 클래스는 `src/app/globals.css`(`.container-page`, `.eyebrow`, `.card`, `.btn-primary`(블랙 알약), `.btn-ghost`, `.btn-chip`, `.field-input`).
+- **매트 클레이 3D**: 유광 유리 대신 보송한 세라믹/클레이 입체감. `.btn-primary`·`.btn-ghost`·`.btn-chip-active`가 기본으로 쓰고, 큰 다크 판에는 `.card-matte-dark`, 작은 다크 배지에는 `.badge-matte-dark`, 흰 알약에는 `.btn-matte-light`를 붙입니다(그라데이션 + 안쪽 하이라이트/음영 + 부드러운 외곽 그림자).
 - **카피 원칙**: 영문 템플릿 라벨(`LOVE SIGNAL REPORT` 등)과 장식 이모지를 쓰지 않고, 짧은 한국어 라벨로만 표기합니다.
 - **마스코트**: 올리브 스카프를 두르고 하트 편지를 든 검은 고양이(`public/mascot.png`, 800×800 투명 PNG). 홈 히어로에서 리포트 예시 카드 위에 큼직하게 서 있고, 결과·테스트 페이지에서는 `public/mascot-avatar.png`(머리 크롭)를 64~72px 원형 아바타로 씁니다. 원본 `downloads/char-mix-1-letter.png`에서 `python3 scripts/make-mascot.py`로 배경을 투명화해 생성합니다. 공유 미리보기(`public/og-image.png`)에도 마스코트를 포함했고, 파비콘도 같은 팔레트입니다.
+- **마스코트 v3**: 헤더 로고는 목도리·몸통을 뺀 머리만 크롭한 `public/mascot-head.png`(512×512, `python3 scripts/make-mascot-head.py`), 홈 히어로 제목 오른쪽에는 턱을 괴고 고민하는 다른 자세의 고양이 `public/mascot-curious.png`(600×600, `python3 scripts/make-mascot-v3.py` · 원본 `downloads/char-cat-pose2.png`)를 씁니다. 둘 다 흰 배경을 고정밀 알파 역산으로 투명화한 PNG입니다.
 
 ## 디렉터리
 
@@ -126,8 +128,8 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
 src/app/          라우트 (홈, test, analysis/result, mbti, saju, dating-guide, faq, privacy, terms, contact)
 src/components/   헤더·푸터·TestWizard·ResultView·ScoreRing·FaqAccordion·JsonLd
 src/lib/          saju / mbti / ilju / chat-analyzer / analyze / samples / guides / faq / site
-scripts/          test-saju.ts (사주 검증), verify.mjs (Playwright 검증), make-mascot.py (마스코트 누끼), deploy-pages.sh
-public/           favicon.svg, og-image.png, mascot.png, mascot-avatar.png, .nojekyll
+scripts/          test-saju.ts (사주 검증), verify.mjs (Playwright 검증), make-mascot.py · make-mascot-v3.py · make-mascot-head.py (마스코트 누끼), deploy-pages.sh
+public/           favicon.svg, og-image.png, mascot.png, mascot-avatar.png, mascot-head.png, mascot-curious.png, .nojekyll
 ```
 
 ## 남은 단계 (MVP 이후)

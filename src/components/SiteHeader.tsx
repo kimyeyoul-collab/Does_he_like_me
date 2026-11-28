@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { asset } from '@/lib/site';
 
 const NAV = [
   { href: '/test', label: '호감도 테스트' },
@@ -13,11 +14,15 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-mist-200 bg-white/90 backdrop-blur-md">
       <div className="container-page flex h-14 items-center justify-between gap-4 sm:h-16">
         <Link href="/" className="flex items-center gap-2.5" aria-label="홈으로">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-ink-900">
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-olive-300" aria-hidden="true" fill="currentColor">
-              <path d="M12 21s-7.5-4.7-9.3-9A5.3 5.3 0 0 1 12 6.4 5.3 5.3 0 0 1 21.3 12C19.5 16.3 12 21 12 21Z" />
-            </svg>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={asset('/mascot-head.png')}
+            alt=""
+            width={512}
+            height={512}
+            aria-hidden="true"
+            className="h-8 w-8 shrink-0 select-none drop-shadow-[0_3px_5px_rgba(17,18,20,0.18)] sm:h-[34px] sm:w-[34px]"
+          />
           <span className="text-[15.5px] font-extrabold tracking-tightest text-ink-900">걔가 날 좋아할 확률</span>
         </Link>
 

@@ -60,12 +60,24 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div className="container-page relative grid gap-14 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:pb-24">
           <div>
-            <p className="eyebrow">연애 심리 리포트</p>
-            <h1 className="mt-5 text-[40px] font-extrabold leading-[1.14] tracking-tightest text-ink-900 sm:text-[58px] lg:text-[62px]">
-              걔가 나를
-              <br />
-              좋아할까?
-            </h1>
+            <div className="flex max-w-[460px] items-end justify-between gap-3 sm:max-w-[520px] sm:gap-6 lg:max-w-none">
+              <h1 className="text-[40px] font-extrabold leading-[1.14] tracking-tightest text-ink-900 sm:text-[58px] lg:text-[62px]">
+                걔가 나를
+                <br />
+                좋아할까?
+              </h1>
+              {/* 제목 옆에서 같이 고민하는 고양이 */}
+              <span className="mb-1 shrink-0 sm:mb-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={asset('/mascot-curious.png')}
+                  alt="턱을 괴고 고민하는 검은 고양이 마스코트"
+                  width={600}
+                  height={600}
+                  className="h-[100px] w-auto select-none drop-shadow-[0_12px_16px_rgba(17,18,20,0.16)] sm:h-[124px] lg:h-[146px]"
+                />
+              </span>
+            </div>
             <p className="mt-6 max-w-md text-[15px] leading-7 text-ink-500 sm:text-[16px] sm:leading-8">
               사주와 MBTI, 그리고 실제 카톡 대화까지.
               <br className="hidden sm:block" /> 세 가지를 겹쳐서 지금의 마음을 확인합니다.
@@ -492,7 +504,7 @@ export default function HomePage() {
 
       {/* CTA */}
       <section className="container-page pt-20">
-        <div className="rounded-[28px] bg-ink-900 px-6 py-14 text-center sm:px-12 sm:py-16">
+        <div className="card-matte-dark rounded-[28px] px-6 py-14 text-center sm:px-12 sm:py-16">
           <p className="text-[12px] font-semibold text-olive-300">지금 확인해 보세요</p>
           <h2 className="mt-3 text-[26px] font-extrabold leading-[1.35] tracking-tightest text-white sm:text-[34px]">
             그 사람의 마음,
@@ -503,7 +515,7 @@ export default function HomePage() {
           </p>
           <Link
             href="/test"
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[14px] font-semibold text-ink-900 transition hover:bg-olive-50"
+            className="btn-matte-light mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[14px] font-semibold text-ink-900"
           >
             호감도 테스트 시작
             <Arrow />

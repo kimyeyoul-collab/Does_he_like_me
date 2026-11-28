@@ -72,12 +72,60 @@
     @apply rounded-2xl border border-mist-200 bg-mist-50 p-6;
   }
 
+  /* ── 매트 클레이 3D ────────────────────────────────────────────
+     유광 유리/플라스틱 대신 검은 고양이 마스코트 같은 보송한 세라믹·클레이 입체감.
+     버튼·다크 박스·다크 배지가 같은 재질로 보이도록 한 벌로 정의한다. */
+  .btn-matte-dark,
+  .card-matte-dark,
+  .badge-matte-dark {
+    background-color: #1b1c20;
+    background-image: linear-gradient(180deg, #27292e 0%, #15161a 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 5px rgba(0, 0, 0, 0.45),
+      0 8px 18px -4px rgba(17, 18, 20, 0.28);
+  }
+
+  .btn-matte-light,
+  .card-matte-light {
+    background-color: #ffffff;
+    background-image: linear-gradient(180deg, #ffffff 0%, #f4f5f2 100%);
+    box-shadow: inset 0 1.5px 0 #ffffff, inset 0 -2px 3px rgba(17, 18, 20, 0.06),
+      0 4px 10px rgba(17, 18, 20, 0.08);
+  }
+
+  /* 큰 판(CTA·카드)은 안쪽 음영을 조금 더 넓게 */
+  .card-matte-dark {
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 8px rgba(0, 0, 0, 0.4),
+      0 18px 40px -22px rgba(17, 18, 20, 0.45);
+  }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-6 py-3.5 text-[14px] font-semibold text-white transition hover:bg-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 active:scale-[0.995];
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[14px] font-semibold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 active:translate-y-px;
+    background-color: #1b1c20;
+    background-image: linear-gradient(180deg, #27292e 0%, #15161a 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 5px rgba(0, 0, 0, 0.45),
+      0 8px 18px -4px rgba(17, 18, 20, 0.28);
+  }
+
+  .btn-primary:hover {
+    background-image: linear-gradient(180deg, #303238 0%, #1b1c21 100%);
+  }
+
+  .btn-primary:active {
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 3px rgba(0, 0, 0, 0.5),
+      0 3px 8px -3px rgba(17, 18, 20, 0.3);
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-mist-300 bg-white px-5 py-3 text-[13px] font-semibold text-ink-800 transition hover:border-ink-900 hover:text-ink-900;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-mist-300 px-5 py-3 text-[13px] font-semibold text-ink-800 transition hover:text-ink-900 active:translate-y-px;
+    background-color: #ffffff;
+    background-image: linear-gradient(180deg, #ffffff 0%, #f4f5f2 100%);
+    box-shadow: inset 0 1.5px 0 #ffffff, inset 0 -2px 3px rgba(17, 18, 20, 0.06),
+      0 4px 10px rgba(17, 18, 20, 0.08);
+  }
+
+  .btn-ghost:hover {
+    border-color: #111214;
+    background-image: linear-gradient(180deg, #ffffff 0%, #fbfbf9 100%);
   }
 
   .btn-chip {
@@ -85,7 +133,11 @@
   }
 
   .btn-chip-active {
-    @apply border-ink-900 bg-ink-900 text-white hover:border-ink-900 hover:text-white;
+    @apply border-ink-900 text-white hover:border-ink-900 hover:text-white;
+    background-color: #1b1c20;
+    background-image: linear-gradient(180deg, #27292e 0%, #15161a 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 3px rgba(0, 0, 0, 0.4),
+      0 3px 8px -3px rgba(17, 18, 20, 0.25);
   }
 
   .field-label {

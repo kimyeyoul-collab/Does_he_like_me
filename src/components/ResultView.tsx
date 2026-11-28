@@ -172,7 +172,7 @@ export default function ResultView() {
   return (
     <div className="pb-24">
       {isSample ? (
-        <div className="bg-ink-900 py-2 text-center text-[11px] font-medium text-white">
+        <div className="card-matte-dark py-2 text-center text-[11px] font-medium text-white">
           샘플 리포트를 보고 있어요 · 실제 분석을 하려면 정보를 입력해 주세요
         </div>
       ) : null}

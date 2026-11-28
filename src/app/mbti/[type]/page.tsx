@@ -194,14 +194,14 @@ export default async function MbtiTypePage({ params }: { params: Promise<Params>
               </div>
             </div>
 
-            <div className="rounded-3xl bg-ink-900 p-5 text-center">
+            <div className="card-matte-dark rounded-3xl p-5 text-center">
               <p className="text-[15px] font-semibold text-white">호감도 테스트</p>
               <p className="mt-1.5 text-[11px] leading-5 text-olive-200/90">
                 MBTI·사주·실제 대화를 한 번에 분석해요.
               </p>
               <Link
                 href="/test"
-                className="mt-4 inline-flex w-full justify-center rounded-full bg-white px-4 py-2.5 text-[12px] font-semibold text-olive-700"
+                className="btn-matte-light mt-4 inline-flex w-full justify-center rounded-full px-4 py-2.5 text-[12px] font-semibold text-olive-700"
               >
                 시작하기
               </Link>

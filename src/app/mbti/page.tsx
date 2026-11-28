@@ -114,7 +114,7 @@ export default function MbtiIndexPage() {
           ))}
         </div>
 
-        <section className="mt-16 rounded-[28px] bg-ink-900 px-6 py-12 text-center sm:px-12">
+        <section className="card-matte-dark mt-16 rounded-[28px] px-6 py-12 text-center sm:px-12">
           <h2 className="text-[24px] font-extrabold text-white sm:text-[30px]">
             유형은 참고, 진짜 신호는 대화에 있어요
           </h2>
@@ -124,7 +124,7 @@ export default function MbtiIndexPage() {
           </p>
           <Link
             href="/test"
-            className="mt-7 inline-flex rounded-full bg-white px-6 py-3 text-[13px] font-semibold text-olive-700 transition hover:bg-white"
+            className="btn-matte-light mt-7 inline-flex rounded-full px-6 py-3 text-[13px] font-semibold text-olive-700"
           >
             내 호감도 분석하기
           </Link>

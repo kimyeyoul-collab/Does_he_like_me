@@ -227,14 +227,14 @@ export default async function IljuPage({ params }: { params: Promise<Params> }) 
               </div>
             </div>
 
-            <div className="rounded-3xl bg-ink-900 p-5 text-center">
+            <div className="card-matte-dark rounded-3xl p-5 text-center">
               <p className="text-[15px] font-semibold text-white">내 호감도는?</p>
               <p className="mt-1.5 text-[11px] leading-5 text-olive-200/90">
                 사주·MBTI·대화를 함께 보는 리포트
               </p>
               <Link
                 href="/test"
-                className="mt-4 inline-flex w-full justify-center rounded-full bg-white px-4 py-2.5 text-[12px] font-semibold text-olive-700"
+                className="btn-matte-light mt-4 inline-flex w-full justify-center rounded-full px-4 py-2.5 text-[12px] font-semibold text-olive-700"
               >
                 분석 시작하기
               </Link>
