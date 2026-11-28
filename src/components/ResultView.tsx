@@ -149,6 +149,16 @@ function PremiumBlock({ title, children }: { title: string; children: React.Reac
   );
 }
 
+/** 잠금 없이 처음부터 끝까지 보여 주는 상세 블록 — 섹션 2·3 */
+function DetailBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-mist-200 bg-white px-5 py-5 sm:px-6">
+      <p className="text-[12.5px] font-extrabold text-ink-900">{title}</p>
+      <div className="mt-2.5 space-y-2.5">{children}</div>
+    </div>
+  );
+}
+
 function CheckIcon() {
   return (
     <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -310,12 +320,12 @@ export default function ResultView() {
       {!unlocked ? (
         <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden">
           <div className="flex items-center justify-between text-[11px] font-semibold">
-            <span className="text-olive-800">지금 열린 부분 · 무료 40%</span>
-            <span className="text-ink-400">잠긴 부분 · 유료 60%</span>
+            <span className="text-olive-800">지금 열린 부분 · 무료 50%</span>
+            <span className="text-ink-400">잠긴 부분 · 유료 50%</span>
           </div>
           <div className="mt-2 flex gap-1" aria-hidden="true">
             {Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 4 ? 'bg-olive-600' : 'bg-mist-300'}`} />
+              <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 5 ? 'bg-olive-600' : 'bg-mist-300'}`} />
             ))}
           </div>
         </div>
@@ -372,7 +382,7 @@ export default function ResultView() {
         <SectionHead
           index="2"
           title={`${withJosa(themName, '은', '는')} 어떤 사람인가`}
-          caption="MBTI와 타고난 기질을 하나로 엮어서 읽었어요."
+          caption="MBTI와 타고난 기질로 성격부터 연애 스타일, 속마음까지 읽었어요."
         />
 
         <div className="mt-6 overflow-hidden rounded-2xl border border-mist-200 bg-white">
@@ -411,36 +421,30 @@ export default function ResultView() {
           </div>
         </div>
 
-        {unlocked ? (
-          <>
-            <PremiumBlock title={premium.them.style.title}>
-              {premium.them.style.lines.map((line) => (
-                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
-                  {line}
-                </p>
-              ))}
-            </PremiumBlock>
-            <PremiumBlock title={premium.them.onlyIfLike.title}>
-              <ul className="space-y-2">
-                {premium.them.onlyIfLike.items.map((item) => (
-                  <li key={item} className="flex gap-2 text-[12.5px] leading-6 text-ink-700">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </PremiumBlock>
-            <PremiumBlock title={premium.them.hiddenMind.title}>
-              {premium.them.hiddenMind.lines.map((line) => (
-                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
-                  {line}
-                </p>
-              ))}
-            </PremiumBlock>
-          </>
-        ) : (
-          <LockedCard preview={lockedOf('them')} onUnlock={openPaywall} />
-        )}
+        <DetailBlock title={premium.them.style.title}>
+          {premium.them.style.lines.map((line) => (
+            <p key={line} className="text-[12.5px] leading-6 text-ink-600">
+              {line}
+            </p>
+          ))}
+        </DetailBlock>
+        <DetailBlock title={premium.them.onlyIfLike.title}>
+          <ul className="space-y-2">
+            {premium.them.onlyIfLike.items.map((item) => (
+              <li key={item} className="flex gap-2 text-[12.5px] leading-6 text-ink-600">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </DetailBlock>
+        <DetailBlock title={premium.them.hiddenMind.title}>
+          {premium.them.hiddenMind.lines.map((line) => (
+            <p key={line} className="text-[12.5px] leading-6 text-ink-600">
+              {line}
+            </p>
+          ))}
+        </DetailBlock>
       </section>
 
       {/* ③ 두 사람의 기본 케미 */}
@@ -448,7 +452,7 @@ export default function ResultView() {
         <SectionHead
           index="3"
           title="두 사람의 기본 케미"
-          caption="타고난 기질이 어떻게 맞물리는지 쉬운 말로 정리했어요."
+          caption="타고난 기질이 어떻게 맞물리는지, 어디서 부딪히고 무엇이 오래 가게 하는지 정리했어요."
         />
 
         <div className="mt-6 grid gap-3 sm:grid-cols-[190px_1fr]">
@@ -468,33 +472,27 @@ export default function ResultView() {
           </div>
         </div>
 
-        {unlocked ? (
-          <>
-            <PremiumBlock title={premium.bond.fit.title}>
-              {premium.bond.fit.lines.map((line) => (
-                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
-                  {line}
-                </p>
-              ))}
-            </PremiumBlock>
-            <PremiumBlock title={premium.bond.clash.title}>
-              {premium.bond.clash.lines.map((line) => (
-                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
-                  {line}
-                </p>
-              ))}
-            </PremiumBlock>
-            <PremiumBlock title={premium.bond.lasting.title}>
-              {premium.bond.lasting.lines.map((line) => (
-                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
-                  {line}
-                </p>
-              ))}
-            </PremiumBlock>
-          </>
-        ) : (
-          <LockedCard preview={lockedOf('bond')} onUnlock={openPaywall} />
-        )}
+        <DetailBlock title={premium.bond.fit.title}>
+          {premium.bond.fit.lines.map((line) => (
+            <p key={line} className="text-[12.5px] leading-6 text-ink-600">
+              {line}
+            </p>
+          ))}
+        </DetailBlock>
+        <DetailBlock title={premium.bond.clash.title}>
+          {premium.bond.clash.lines.map((line) => (
+            <p key={line} className="text-[12.5px] leading-6 text-ink-600">
+              {line}
+            </p>
+          ))}
+        </DetailBlock>
+        <DetailBlock title={premium.bond.lasting.title}>
+          {premium.bond.lasting.lines.map((line) => (
+            <p key={line} className="text-[12.5px] leading-6 text-ink-600">
+              {line}
+            </p>
+          ))}
+        </DetailBlock>
       </section>
 
       {/* ④ 월별 관계 흐름 */}
@@ -835,7 +833,7 @@ export default function ResultView() {
               결제 후 이 화면에서 바로 잠금이 풀립니다.
             </p>
             <p className="mt-3 rounded-xl bg-mist-50 px-4 py-3 text-[11.5px] leading-5 text-ink-500">
-              결제가 연결되면 {themName}의 연애 스타일, 대화 속 호감 신호, 가장 좋은 날짜 TOP 3까지 한 번에 열려요.
+              결제가 연결되면 12개월 흐름의 이유, 대화 속 호감 신호, 가장 좋은 날짜 TOP 3까지 한 번에 열려요.
             </p>
             <button type="button" onClick={() => setPaywallOpen(false)} className="btn-primary mt-5 w-full !py-3.5 text-[13px]">
               닫기

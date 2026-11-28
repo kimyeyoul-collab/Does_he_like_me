@@ -25,6 +25,7 @@ import {
   elementLack,
   elementNature,
   josa,
+  toHaeyo as plain,
 } from './insight';
 
 export type CalendarType = 'solar' | 'lunar';
@@ -120,7 +121,7 @@ export interface MonthlyBar {
 }
 
 /**
- * 무료 40% 영역.
+ * 무료 50% 영역.
  * 결제 없이 항상 그대로 보여 주는 데이터만 담는다. 잠긴 내용은 여기에 넣지 않는다.
  */
 export interface FreeReport {
@@ -162,9 +163,10 @@ export interface FreeReport {
 }
 
 /**
- * 유료 60% 영역.
- * 잠금 상태에서는 이 객체의 값이 DOM에 렌더링되지 않는다.
- * 서버/API로 옮길 때는 이 블록만 API 응답으로 교체하면 된다.
+ * 상세 분석 블록.
+ * them·bond는 무료로 전부 공개(섹션 2·3), monthly·chat·plan만 유료 잠금(섹션 4·5·6)이다.
+ * 잠긴 부분은 잠금 상태에서 DOM에 렌더링되지 않는다.
+ * 서버/API로 옮길 때는 monthly·chat·plan만 API 응답으로 교체하면 된다.
  */
 export interface PremiumReport {
   them: {
@@ -205,7 +207,8 @@ export interface PremiumReport {
 
 /** 잠금 카드에 쓰는 메타 정보(제목·설명·포함 항목 이름만 담고 내용은 담지 않는다) */
 export interface LockedPreview {
-  key: 'them' | 'bond' | 'monthly' | 'chat' | 'plan';
+  /** 1·2·3번은 전부 무료 공개라 4·5·6번만 잠근다. */
+  key: 'monthly' | 'chat' | 'plan';
   badge: 'PREMIUM';
   title: string;
   description: string;
@@ -290,11 +293,6 @@ function personBirth(p: PersonInput): BirthInput {
 
 export interface AnalyzeOptions {
   previousScore?: number | null;
-}
-
-/** '~합니다'를 결과 화면의 말투(해요체)로 바꾼다. */
-function plain(text: string): string {
-  return text.replace(/합니다\./g, '해요.').replace(/습니다\./g, '어요.').replace(/입니다\./g, '이에요.');
 }
 
 function firstNumber(text: string): number | null {
@@ -633,7 +631,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const meNature = elementNature(meChart.dayMaster.element);
   const themNature = elementNature(themChart.dayMaster.element);
 
-  // =============================================================== 무료 40%
+  // =============================================================== 무료 50%
   const peak = monthly.points.find((p) => p.isPeak) ?? monthly.points[0];
   const byScoreDesc = [...monthly.points].sort((a, b) => b.score - a.score);
   const byScoreAsc = [...monthly.points].sort((a, b) => a.score - b.score);
@@ -683,7 +681,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
       label: saju.label,
       line: `${josa(meName, '은', '는')} ${meNature.image} 같은 기질, ${josa(themName, '은', '는')} ${themNature.image} 같은 기질이에요. ${bondLineText(bondKind)}.`,
       detail: mbtiKnown
-        ? `말로 표현하는 방식은 '${mbti.label}' 쪽에 가까워요.`
+        ? `MBTI로 보면 '${mbti.label}'이에요. 말로 표현하는 속도가 달라서, 한 번씩 번역해 주면 훨씬 편해져요.`
         : '두 사람 MBTI를 넣으면 말로 표현하는 방식까지 볼 수 있어요.',
     },
     monthly: {
@@ -716,7 +714,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
         },
   };
 
-  // =============================================================== 유료 60%
+  // =============================================================== 상세 분석 (them·bond 무료 / monthly·chat·plan 유료)
   const goodMbtiItem = mbti.items.find((i) => i.tone === 'good');
   const cautionMbtiItem = mbti.items.find((i) => i.tone === 'caution');
 
@@ -760,7 +758,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
           mbtiKnown && goodMbtiItem
             ? plain(goodMbtiItem.detail)
             : '두 사람 MBTI를 넣으면 표현 방식이 어떻게 맞물리는지까지 볼 수 있어요.',
-          themType ? `${themName}는 ${plain(themType.flirting)}` : themNature.love,
+          themType ? `${josa(themName, '은', '는')} ${plain(themType.flirting)}` : themNature.love,
         ],
       },
       clash: {
@@ -774,16 +772,16 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
           mbtiKnown && cautionMbtiItem
             ? plain(cautionMbtiItem.detail)
             : `${mbti.label} 조합이라 표현 차이를 '고치기'보다 '번역'하는 게 중요해요.`,
-          `${themName}는 ${elementLack(themChart.dayMaster.element)}이 서툰 편이라, 그 부분을 자주 확인하려 하면 부담이 될 수 있어요.`,
+          `${josa(themName, '은', '는')} ${elementLack(themChart.dayMaster.element)}이 서툰 편이라, 그 부분을 자주 확인하려 하면 부담이 될 수 있어요.`,
         ],
       },
       lasting: {
         title: '관계가 오래 이어지는 힘',
         lines: [
-          `${themName}는 ${themNature.image} 기질이라 한번 정하면 오래 챙기는 쪽이에요. ${saju.label}이지만, 오래 가는 힘은 표현 속도를 맞추는 데서 나와요.`,
-          themType ? plain(themType.dating) : '확신이 서면 관계를 천천히 오래 끌고 가는 편이에요.',
+          `${josa(themName, '은', '는')} ${themNature.image} 기질이라 한번 정하면 오래 챙기는 쪽이에요. ${saju.label}이지만, 오래 가는 힘은 표현 속도를 맞추는 데서 나와요.`,
+          themType ? `${josa(themName, '은', '는')} 표현이 앞서기보다 마음이 먼저 정해지는 쪽이라, 확신이 생기면 그 사람에게 쓰는 시간을 아끼지 않아요.` : '확신이 서면 관계를 천천히 오래 끌고 가는 편이에요.',
           meType
-            ? `${meName}는 ${meType.nickname} 쪽이라, 상대의 느린 표현을 기다릴 때 관계가 안정돼요.`
+            ? `${josa(meName, '은', '는')} ${meType.nickname} 쪽이라, 상대의 느린 표현을 기다릴 때 관계가 안정돼요.`
             : '상대의 느린 표현을 기다려 주는 쪽이 관계를 오래 만듭니다.',
         ],
       },
@@ -823,33 +821,15 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
       topics: themType
         ? GROUP_TOPICS[themType.group] ?? GROUP_TOPICS['분석형']
         : ['요즘 재미 붙은 거 하나 물어보기', '지난번에 말한 일 이어 묻기', '내 하루 이야기를 먼저 꺼내기'],
-      approach: [themProfile.approach, themType ? plain(themType.flirting) : ''].filter(Boolean),
+      approach: [plain(themProfile.approach)].filter(Boolean),
       avoid: [...(themType ? [plain(themType.caution)] : []), ...AVOID_EXTRA],
       actions: plan.actions,
       closing: plan.closing,
     },
   };
 
-  // =============================================================== 잠금 카드 메타
+  // =============================================================== 잠금 카드 메타 (4·5·6번만)
   const locked: LockedPreview[] = [
-    {
-      key: 'them',
-      badge: 'PREMIUM',
-      title: `${themName}의 연애 스타일과 속마음`,
-      description: '겉으로 보이는 성격 말고, 좋아하는 사람 앞에서만 달라지는 부분을 풀어 뒀어요.',
-      items: [
-        '연애 스타일 상세 해석',
-        `좋아하는 사람에게만 보이는 행동 ${themProfile.onlyIfLike.length}가지`,
-        '숨겨진 연애 심리',
-      ],
-    },
-    {
-      key: 'bond',
-      badge: 'PREMIUM',
-      title: '두 사람 기질이 깊이 맞물리는 방식',
-      description: '같이 있을 때 어디서 편해지고, 어디서 부딪히는지까지 풀어 뒀어요.',
-      items: ['기질이 맞물리는 방식', '갈등이 생기는 지점', '관계가 오래 이어지는 힘'],
-    },
     {
       key: 'monthly',
       badge: 'PREMIUM',
@@ -884,14 +864,14 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 
   const paywall: PaywallView = {
     productName: 'LOVE SIGNAL PREMIUM',
-    headline: `${themName}의 진짜 마음이 궁금하지 않나요?`,
-    subline: '아직 확인하지 못한 호감 신호가 남아 있어요.',
+    headline: `${themName}의 마음이 움직이는 때가 궁금하지 않나요?`,
+    subline: '언제 연락하면 좋은지, 어떻게 다가가면 되는지가 아직 잠겨 있어요.',
     items: [
-      '실제 카톡 대화에서 뽑은 호감 신호',
-      '좋아할 때만 보이는 행동 분석',
-      '두 사람 기질 심층 케미',
+      '12개월 흐름, 달마다 달라지는 이유',
+      '먼저 연락하기 좋은 시기 · 멀어질 수 있는 시기',
+      '실제 카톡에서 뽑은 호감 신호와 대화 근거',
       '가장 좋은 날짜 TOP 3',
-      '연락·접근 조언',
+      '다가가는 방법 · 피해야 할 행동 · 액션 플랜',
     ],
     ctaLabel: '상세 분석 리포트 열어보기',
     priceLabel: '4,900원',
@@ -922,7 +902,7 @@ const PAYLOAD_KEY = 'dhlm.payload.v1';
 const RESULT_KEY = 'dhlm.result.v3';
 const LEGACY_RESULT_KEYS = ['dhlm.result.v2', 'dhlm.result.v1'];
 const HISTORY_KEY = 'dhlm.history.v1';
-/** 결제가 붙으면 서버 응답으로 이 값을 켜 준다. 지금은 항상 잠김(무료 40%만 열림). */
+/** 결제가 붙으면 서버 응답으로 이 값을 켜 준다. 지금은 항상 잠김(무료 50%만 열림). */
 const PREMIUM_KEY = 'dhlm.premium.v1';
 
 export function isPremiumUnlocked(): boolean {

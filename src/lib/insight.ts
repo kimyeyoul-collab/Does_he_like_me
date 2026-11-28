@@ -172,9 +172,52 @@ const GROUP_COOL: Record<string, string> = {
 };
 
 /** 보고서 문장은 모두 해요체로 통일한다. */
-function soften(text: string): string {
-  return text.replace(/합니다\.$/, '해요.').replace(/습니다\.$/, '어요.').replace(/입니다\.$/, '이에요.');
+/** 받침 앞 모음에 따라 아요/어요를 고르는 해요체 변환 (동사 어간 예외 포함) */
+const HAEYO_EXCEPTION: Record<string, string> = { 돕: '도와요' };
+
+function haeyo(stem: string): string {
+  const exception = HAEYO_EXCEPTION[stem];
+  if (exception) return exception;
+  const code = stem.slice(-1).charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const vowel = Math.floor((code - 0xac00) / 28) % 21;
+    // 중성 ㅏ·ㅗ 뒤에는 '아요', 나머지는 '어요'
+    return vowel === 0 || vowel === 8 ? `${stem}아요` : `${stem}어요`;
+  }
+  return `${stem}어요`;
 }
+
+/** '-ㅂ니다' 꼬리(됩니다·줍니다·집니다 등)를 해요체로 바꾸는 표 */
+const NIDA: Record<string, string> = {
+  합: '해요',
+  입: '이에요',
+  립: '려요',
+  납: '나요',
+  집: '져요',
+  갑: '가요',
+  냅: '내요',
+  닙: '니에요',
+  깁: '겨요',
+  겁: '걸어요',
+  줍: '줘요',
+  봅: '봐요',
+  둡: '둬요',
+  뜁: '뛰어요',
+  됩: '돼요',
+};
+
+/** '~합니다' 문장을 결과 화면의 말투(해요체)로 바꾼다. */
+export function toHaeyo(text: string): string {
+  return text
+    .replace(/보입니다\./g, '보여요.')
+    .replace(/들입니다\./g, '들여요.')
+    .replace(/([가-힣]+)습니다\./g, (_m, stem: string) => `${haeyo(stem)}.`)
+    .replace(/([가-힣])니다\./g, (_m, syllable: string) =>
+      NIDA[syllable] ? `${NIDA[syllable]}.` : `${syllable}니다.`,
+    );
+}
+
+const soften = toHaeyo;
 
 const hasBatchim = (word: string): boolean => {
   const base = word.trim().replace(/[^\uAC00-\uD7A3]+$/, '');
@@ -200,15 +243,14 @@ function strongestElements(chart: SajuChart): { strong: Element; weak: Element }
   return { strong: sorted[0][0], weak: sorted[sorted.length - 1][0] };
 }
 
-/** '좋아하는 사람에게만 보이는 행동' 후보를 고른다. */
+/** '좋아하는 사람에게만 보이는 행동' 후보를 고른다. (섹션 2 상세와 '숨겨진 연애 심리'가 겹치지 않게 네 가지를 서로 다른 신호로 채운다) */
 function pickOnlyIfLike(type: MbtiType | undefined, chart: SajuChart): string[] {
-  const nature = ELEMENT_NATURE[chart.dayMaster.element];
   if (!type) {
     return [
-      nature.hidden,
-      nature.love,
       '평소에는 먼저 연락하지 않는데 그 사람에게만 하루에 한 번씩 연락한다',
       '다른 사람에게는 안 하는 농담을 그 사람에게만 한다',
+      '그 사람 이야기가 나오면 말투가 조금 부드러워진다',
+      '단체 대화에서는 조용한데 그 사람에게만 먼저 말을 건다',
     ];
   }
   const KEY = ['그 사람에게만', '다른 사람에게는', '평소', '먼저 연락', '단체'];
@@ -216,7 +258,12 @@ function pickOnlyIfLike(type: MbtiType | undefined, chart: SajuChart): string[] 
     const score = (s: string) => KEY.reduce((acc, k) => acc + (s.includes(k) ? 1 : 0), 0);
     return score(b) - score(a);
   });
-  return [...ranked.slice(0, 3), nature.hidden];
+  const picked: string[] = [];
+  for (const signal of ranked) {
+    if (picked.length === 4) break;
+    if (!picked.includes(signal)) picked.push(signal);
+  }
+  return picked;
 }
 
 // ---------------------------------------------------------------------------

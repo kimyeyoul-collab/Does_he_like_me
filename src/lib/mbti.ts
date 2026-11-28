@@ -585,6 +585,14 @@ export interface MbtiCompat {
   summary: string;
 }
 
+/** 받침에 맞춰 조사를 고른다. (이름·별칭 뒤에 붙일 때) */
+function josa(word: string, withBatchim: string, without: string): string {
+  const last = word.trim().slice(-1);
+  const code = last.charCodeAt(0);
+  const has = code >= 0xac00 && code <= 0xd7a3 ? (code - 0xac00) % 28 !== 0 : false;
+  return `${word}${has ? withBatchim : without}`;
+}
+
 /** 두 유형의 상호작용 해석. 유형 조합 규칙 기반이며 점수는 참고 지표다. */
 export function mbtiCompatibility(aCode: string, bCode: string): MbtiCompat {
   const a = mbtiByCode(aCode);
@@ -618,7 +626,7 @@ export function mbtiCompatibility(aCode: string, bCode: string): MbtiCompat {
         detail:
           label === '판단 기준'
             ? `${a.nickname}와 ${b.nickname} 모두 ${aL === 'T' ? '논리' : '감정'}을 기준으로 판단해요. 공감의 언어가 비슷해서 서운함이 적은 대신, 갈등이 생기면 같은 방식으로만 부딪힐 수 있어요.`
-            : `${a.nickname}와 ${b.nickname}은 ${label}이 같아요. 대화의 속도와 관심사가 자연스럽게 맞는 편입니다.`,
+            : `${josa(a.nickname, '과', '와')} ${josa(b.nickname, '은', '는')} ${label}이 같아요. 대화의 속도와 관심사가 자연스럽게 맞는 편이에요.`,
         tone: 'good',
       });
     } else {
@@ -627,8 +635,8 @@ export function mbtiCompatibility(aCode: string, bCode: string): MbtiCompat {
         title: `${label} 다름 (${aL}·${bL})`,
         detail:
           label === '판단 기준'
-            ? `${a.nickname}는 ${aL === 'T' ? '해결' : '공감'}을, ${b.nickname}는 ${bL === 'T' ? '해결' : '공감'}을 먼저 원해요. 한쪽이 조언할 때 다른 쪽은 위로를 기대할 수 있어 "너는 내 편이 아니구나"로 오해되기 쉬운 지점입니다.`
-            : `${a.nickname}와 ${b.nickname}은 ${label}이 달라요. 서로의 방식을 '고치려' 하지 않고 '번역'할 때 관계가 편안해집니다.`,
+            ? `${josa(a.nickname, '은', '는')} ${aL === 'T' ? '해결' : '공감'}을, ${josa(b.nickname, '은', '는')} ${bL === 'T' ? '해결' : '공감'}을 먼저 원해요. 한쪽이 조언할 때 다른 쪽은 위로를 기대할 수 있어 "너는 내 편이 아니구나"로 오해되기 쉬운 지점이에요.`
+            : `${josa(a.nickname, '과', '와')} ${josa(b.nickname, '은', '는')} ${label}이 달라요. 서로의 방식을 '고치려' 하지 않고 '번역'할 때 관계가 편안해져요.`,
         tone: label === '판단 기준' ? 'neutral' : 'caution',
       });
     }
@@ -639,7 +647,7 @@ export function mbtiCompatibility(aCode: string, bCode: string): MbtiCompat {
     score += 10;
     items.push({
       title: `${b.code}는 ${a.code}가 편안함을 느끼는 유형`,
-      detail: `${a.nickname}에게 ${b.nickname}은(는) 부족한 부분을 채워 주면서도 자기 방식을 존중해 주는 상대로 해석됩니다. 상대도 같은 편안함을 느끼는지가 관건이에요.`,
+      detail: `${a.nickname}에게 ${josa(b.nickname, '은', '는')} 부족한 부분을 채워 주면서도 자기 방식을 존중해 주는 상대로 해석돼요. 상대도 같은 편안함을 느끼는지가 관건이에요.`,
       tone: 'good',
     });
   }
