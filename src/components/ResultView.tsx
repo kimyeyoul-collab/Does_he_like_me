@@ -3,7 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AnalysisResult, clearLocal, loadResult } from '@/lib/analyze';
+import {
+  AnalysisResult,
+  LockedPreview,
+  PaywallView,
+  clearLocal,
+  isPremiumUnlocked,
+  loadResult,
+} from '@/lib/analyze';
 import { asset } from '@/lib/site';
 import ScoreRing from '@/components/ScoreRing';
 
@@ -31,16 +38,163 @@ function StatCard({ label, value, note }: { label: string; value: string; note: 
   );
 }
 
-function SectionHead({ index, title, caption }: { index: string; title: string; caption?: string }) {
+function SectionHead({
+  index,
+  title,
+  caption,
+  aside,
+}: {
+  index: string;
+  title: string;
+  caption?: string;
+  aside?: React.ReactNode;
+}) {
   return (
-    <div className="flex items-baseline gap-3">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">
-        {index}
-      </span>
-      <div>
-        <h2 className="text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">{title}</h2>
-        {caption ? <p className="mt-1 text-[11.5px] leading-5 text-ink-500">{caption}</p> : null}
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-baseline gap-3">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">
+          {index}
+        </span>
+        <div>
+          <h2 className="text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">{title}</h2>
+          {caption ? <p className="mt-1 text-[11.5px] leading-5 text-ink-500">{caption}</p> : null}
+        </div>
       </div>
+      {aside}
+    </div>
+  );
+}
+
+function PremiumBadge() {
+  return (
+    <span className="badge-matte-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9.5px] font-bold tracking-[0.12em] text-olive-200">
+      <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="currentColor" aria-hidden="true">
+        <path d="M8 1.5 9.7 5l3.8.5-2.8 2.7.7 3.8L8 10.2 4.6 12l.7-3.8L2.5 5.5 6.3 5 8 1.5Z" />
+      </svg>
+      PREMIUM
+    </span>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <rect x="3.2" y="6.8" width="9.6" height="7" rx="2" />
+      <path d="M5.6 6.8V5a2.4 2.4 0 0 1 4.8 0v1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 잠긴 유료 섹션 — 제목·설명·포함 항목만 보이고, 유료 내용은 DOM에 렌더링하지 않는다. */
+function LockedCard({ preview, onUnlock }: { preview: LockedPreview; onUnlock: () => void }) {
+  return (
+    <div className="mt-4 overflow-hidden rounded-2xl border border-mist-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-mist-200 bg-mist-50 px-5 py-3.5">
+        <div className="flex items-center gap-2 text-ink-500">
+          <LockIcon />
+          <p className="text-[12.5px] font-bold text-ink-800">{preview.title}</p>
+        </div>
+        <PremiumBadge />
+      </div>
+
+      <div className="px-5 py-4 sm:px-6">
+        <p className="text-[11.5px] leading-5 text-ink-500">{preview.description}</p>
+
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {preview.items.map((item) => (
+            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-5 text-ink-700">
+              <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-mist-200 text-ink-400">
+                <LockIcon />
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* 미리보기 — 내용은 가려 두고 자리만 보여 준다 */}
+        <div className="mt-4 space-y-1.5" aria-hidden="true">
+          <span className="block h-2 w-full rounded-full bg-mist-200/80" />
+          <span className="block h-2 w-[92%] rounded-full bg-mist-200/70" />
+          <span className="block h-2 w-[68%] rounded-full bg-mist-200/60" />
+        </div>
+
+        <button
+          type="button"
+          onClick={onUnlock}
+          className="mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-olive-700 underline underline-offset-2 hover:text-olive-800"
+        >
+          잠긴 내용 열어보기 · 4,900원
+          <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 잠금이 풀렸을 때만 그리는 블록 */
+function PremiumBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-olive-200 bg-olive-50/60 px-5 py-5 sm:px-6">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12.5px] font-extrabold text-olive-900">{title}</p>
+        <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold tracking-[0.1em] text-olive-700 ring-1 ring-olive-200">
+          UNLOCKED
+        </span>
+      </div>
+      <div className="mt-3 space-y-2.5">{children}</div>
+    </div>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3.5 8.4 6.4 11 12.5 5.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PaywallCard({ paywall, onOpen }: { paywall: PaywallView; onOpen: () => void }) {
+  return (
+    <div className="card-matte-dark relative overflow-hidden rounded-[26px] px-5 py-7 text-white sm:px-8 sm:py-9">
+      <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-olive-500/20 blur-2xl" aria-hidden="true" />
+
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[9.5px] font-bold tracking-[0.16em] text-olive-200">
+        <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="currentColor" aria-hidden="true">
+          <path d="M8 1.5 9.7 5l3.8.5-2.8 2.7.7 3.8L8 10.2 4.6 12l.7-3.8L2.5 5.5 6.3 5 8 1.5Z" />
+        </svg>
+        {paywall.productName}
+      </span>
+
+      <h2 className="mt-4 text-[21px] font-extrabold leading-8 tracking-tightest sm:text-[25px]">
+        {paywall.headline}
+        <br className="hidden sm:block" />{' '}
+        <span className="text-olive-300">{paywall.subline}</span>
+      </h2>
+
+      <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        {paywall.items.map((item) => (
+          <li key={item} className="flex items-start gap-2 text-[12px] leading-5 text-mist-100/90">
+            <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-olive-600/40 text-olive-100">
+              <CheckIcon />
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={onOpen}
+        className="btn-matte-light mt-6 flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-[14px] font-extrabold text-ink-900 transition active:translate-y-px sm:text-[15px]"
+      >
+        {paywall.ctaLabel}
+        <span className="rounded-full bg-ink-900 px-2.5 py-1 text-[11.5px] font-bold text-white">{paywall.priceLabel}</span>
+      </button>
+
+      <p className="mt-3 text-center text-[10.5px] leading-4 text-mist-200/70">{paywall.totalLabel} · 추가 결제 없음</p>
     </div>
   );
 }
@@ -49,11 +203,23 @@ export default function ResultView() {
   const router = useRouter();
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
 
   useEffect(() => {
     setResult(loadResult());
+    setUnlocked(isPremiumUnlocked());
     setLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (!paywallOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPaywallOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [paywallOpen]);
 
   const dateText = useMemo(() => {
     if (!result) return '';
@@ -109,8 +275,12 @@ export default function ResultView() {
     );
   }
 
-  const { me, them, hero, themProfile, monthly, plan, chat } = result;
-  const peak = monthly.points.find((p) => p.isPeak);
+  const { free, premium, paywall, locked } = result;
+  const themName = free.them.nickname;
+  const lowConfidence = free.confidence < 50;
+
+  const lockedOf = (key: LockedPreview['key']) => locked.find((l) => l.key === key) ?? locked[0];
+  const openPaywall = () => setPaywallOpen(true);
 
   return (
     <div className="container-page max-w-4xl pb-20">
@@ -119,7 +289,7 @@ export default function ResultView() {
         <div>
           <p className="eyebrow">호감도 리포트</p>
           <h1 className="mt-1.5 text-[23px] font-extrabold tracking-tightest text-ink-900 sm:text-[28px]">
-            {me.nickname} <span className="text-olive-400">♥</span> {them.nickname}
+            {result.me.nickname} <span className="text-olive-400">♥</span> {themName}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-ink-500">
             {dateText} · {result.mode === 'full' ? '카톡 대화까지 반영' : '대화 없이 기본 분석'} · {result.situation.relation}
@@ -135,152 +305,212 @@ export default function ResultView() {
         </div>
       </div>
 
-      {/* ① 호감도 */}
+      {/* 무료/유료 비율 */}
+      <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden">
+        <div className="flex items-center justify-between text-[11px] font-semibold">
+          <span className="text-olive-800">지금 열린 부분 · 무료 40%</span>
+          <span className="text-ink-400">잠긴 부분 · 유료 60%</span>
+        </div>
+        <div className="mt-2 flex gap-1" aria-hidden="true">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 4 ? 'bg-olive-600' : 'bg-mist-300'}`} />
+          ))}
+        </div>
+      </div>
+
+      {/* ① 호감도 점수 — 무료 100% */}
       <section className="border-b border-mist-200 py-9 sm:py-11">
         <SectionHead index="1" title="호감도 점수" caption="지금 이 사람이 나를 보는 온도를 숫자 하나로 정리했어요." />
 
         <div className="mt-6 grid gap-7 lg:grid-cols-[auto_1fr] lg:items-center">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
-            <ScoreRing value={result.score} size={168} stroke={11} label="호감도" />
+            <ScoreRing value={free.score} size={168} stroke={11} label="호감도" />
             <div className="text-center sm:text-left">
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-olive-50 px-3 py-1 text-[11px] font-semibold text-olive-700">
-                {result.mode === 'full' ? '대화 반영' : '기본 분석'} · 신뢰도 {result.confidence}
-              </p>
-              <p className="mt-2.5 max-w-[16em] text-[17px] font-bold leading-6 text-ink-900">{hero.headline}</p>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                <span className="rounded-full bg-ink-900 px-2.5 py-1 text-[10.5px] font-semibold text-white">
+                  {result.mode === 'full' ? '대화 반영' : '기본 분석'}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${
+                    lowConfidence ? 'bg-clay-100 text-clay-700' : 'bg-olive-50 text-olive-700'
+                  }`}
+                >
+                  신뢰도 {free.confidence} · {free.confidenceLabel}
+                </span>
+              </div>
+              <p className="mt-2.5 max-w-[16em] text-[17px] font-bold leading-6 text-ink-900">{free.scoreHeadline}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2">
-            {hero.stats.map((s) => (
+            {free.stats.map((s) => (
               <StatCard key={s.label} label={s.label} value={s.value} note={s.note} />
             ))}
           </div>
         </div>
 
-        <p className="mt-7 max-w-3xl text-[13px] leading-7 text-ink-600">{hero.message}</p>
+        <div
+          className={`mt-5 flex gap-2.5 rounded-xl px-4 py-3 ${
+            lowConfidence ? 'bg-clay-100/60' : 'bg-mist-50'
+          }`}
+        >
+          <span className={`mt-0.5 shrink-0 text-[11px] font-bold ${lowConfidence ? 'text-clay-700' : 'text-olive-700'}`}>
+            신뢰도
+          </span>
+          <p className="text-[11.5px] leading-5 text-ink-600">
+            이 점수는 확정된 확률이 아니에요. {free.confidenceNote}
+          </p>
+        </div>
+
+        <p className="mt-5 max-w-3xl text-[13px] leading-7 text-ink-600">{free.scoreMessage}</p>
       </section>
 
-      {/* ② 상대방의 성향 */}
+      {/* ② 상대방은 어떤 사람인가 */}
       <section className="border-b border-mist-200 py-9 sm:py-11">
         <SectionHead
           index="2"
-          title={`${withJosa(them.nickname, '은', '는')} 어떤 사람인가`}
+          title={`${withJosa(themName, '은', '는')} 어떤 사람인가`}
           caption="MBTI와 타고난 기질을 하나로 엮어서 읽었어요."
         />
 
         <div className="mt-6 overflow-hidden rounded-2xl border border-mist-200 bg-white">
           <div className="border-b border-mist-200 bg-mist-50 px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-2">
-              {themProfile.mbti ? (
-                <span className="rounded-full bg-ink-900 px-2.5 py-1 text-[11px] font-bold text-white">
-                  {themProfile.mbti.code}
-                </span>
+              {free.them.mbti ? (
+                <>
+                  <span className="rounded-full bg-ink-900 px-2.5 py-1 text-[11px] font-bold text-white">
+                    {free.them.mbti.code}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-ink-500">{free.them.mbti.name}</span>
+                </>
               ) : (
                 <span className="rounded-full bg-mist-200 px-2.5 py-1 text-[11px] font-semibold text-ink-500">MBTI 모름</span>
               )}
-              {themProfile.mbti ? (
-                <span className="text-[11.5px] font-medium text-ink-500">{themProfile.mbti.name}</span>
-              ) : null}
               <span className="rounded-full bg-olive-100 px-2.5 py-1 text-[11px] font-semibold text-olive-800">
-                {themProfile.nature.title}
+                {free.them.natureTitle}
               </span>
             </div>
             <p className="mt-3 text-[15.5px] font-extrabold leading-6 tracking-tight text-ink-900">
-              “{themProfile.headline}”
+              “{free.them.tagline}”
             </p>
           </div>
 
-          <div className="space-y-5 px-5 py-5 sm:px-6">
-            {themProfile.mbti ? (
+          <div className="space-y-4 px-5 py-5 sm:px-6">
+            {free.them.mbti ? (
               <div>
                 <p className="text-[11px] font-bold text-olive-700">엠비티아이로 보면</p>
-                <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{themProfile.mbti.line}</p>
+                <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{free.them.mbti.line}</p>
               </div>
             ) : null}
-
             <div>
               <p className="text-[11px] font-bold text-olive-700">타고난 기질로 보면</p>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{themProfile.nature.line}</p>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{themProfile.nature.detail}</p>
-            </div>
-
-            <div className="rounded-xl bg-olive-50 px-4 py-3.5">
-              <p className="text-[11px] font-bold text-olive-800">둘을 합치면</p>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-700">{themProfile.blend}</p>
-            </div>
-
-            <div>
-              <p className="text-[11px] font-bold text-ink-500">이 사람에게 통하는 방식</p>
-              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{themProfile.approach}</p>
+              <p className="mt-1.5 text-[12.5px] leading-6 text-ink-600">{free.them.natureLine}</p>
             </div>
           </div>
         </div>
 
-        {/* 좋아하는 사람 아니면 안 하는 것 */}
-        <div className="mt-3 rounded-2xl border border-mist-200 bg-white px-5 py-5 sm:px-6">
-          <p className="text-[14px] font-extrabold text-ink-900">
-            좋아하는 사람이 아니면 잘 안 하는 것
-          </p>
-          <p className="mt-1 text-[11.5px] leading-5 text-ink-500">
-            이 사람이 이 중 하나라도 보인다면, 그건 친절이 아니라 관심일 확률이 높아요.
-          </p>
-          <ul className="mt-3.5 space-y-2.5">
-            {themProfile.onlyIfLike.map((item, i) => (
-              <li key={i} className="flex gap-2.5 text-[12.5px] leading-6 text-ink-700">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* 실제 대화 인용 */}
-        <div className="mt-3 rounded-2xl border border-mist-200 bg-white px-5 py-5 sm:px-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-[14px] font-extrabold text-ink-900">실제 대화에서 잡힌 장면</p>
-            {chat ? <p className="text-[10.5px] text-ink-400">메시지 {chat.messageCount}개 중에서</p> : null}
-          </div>
-
-          {themProfile.quotes.length ? (
-            <ul className="mt-3.5 space-y-3">
-              {themProfile.quotes.map((q, i) => (
-                <li key={i} className="rounded-xl bg-mist-100 px-4 py-3.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[9.5px] font-bold text-olive-700 ring-1 ring-olive-200">
-                      {q.tag}
-                    </span>
-                    <span className="text-[10.5px] text-ink-400">{them.nickname}의 말</span>
-                  </div>
-                  <p className="mt-2 text-[14px] font-semibold leading-6 text-ink-900">“{q.quote}”</p>
-                  <p className="mt-1.5 text-[12px] leading-5 text-ink-600">{q.why}</p>
-                </li>
+        {unlocked ? (
+          <>
+            <PremiumBlock title={premium.them.style.title}>
+              {premium.them.style.lines.map((line) => (
+                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
+                  {line}
+                </p>
               ))}
-            </ul>
-          ) : (
-            <p className="mt-3 rounded-xl border border-dashed border-mist-300 bg-mist-50 px-4 py-3.5 text-[12px] leading-5 text-ink-500">
-              {themProfile.hint}{' '}
-              <Link href="/test" className="font-semibold text-ink-900 underline underline-offset-2">
-                대화 넣고 다시 보기
-              </Link>
-            </p>
-          )}
-        </div>
+            </PremiumBlock>
+            <PremiumBlock title={premium.them.onlyIfLike.title}>
+              <ul className="space-y-2">
+                {premium.them.onlyIfLike.items.map((item) => (
+                  <li key={item} className="flex gap-2 text-[12.5px] leading-6 text-ink-700">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </PremiumBlock>
+            <PremiumBlock title={premium.them.hiddenMind.title}>
+              {premium.them.hiddenMind.lines.map((line) => (
+                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
+                  {line}
+                </p>
+              ))}
+            </PremiumBlock>
+          </>
+        ) : (
+          <LockedCard preview={lockedOf('them')} onUnlock={openPaywall} />
+        )}
       </section>
 
-      {/* ③ 월별 점수 */}
+      {/* ③ 두 사람의 기본 케미 */}
       <section className="border-b border-mist-200 py-9 sm:py-11">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <SectionHead index="3" title="월별 연애 흐름" caption="앞으로 1년, 이 사람 마음이 언제 움직이는지 봤어요." />
-          {peak ? (
-            <span className="rounded-full bg-olive-700 px-3 py-1 text-[11px] font-semibold text-white">
-              가장 뜨거운 달 · {peak.label}
+        <SectionHead
+          index="3"
+          title="두 사람의 기본 케미"
+          caption="타고난 기질이 어떻게 맞물리는지 쉬운 말로 정리했어요."
+        />
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-[190px_1fr]">
+          <div className="rounded-2xl border border-mist-200 bg-white px-5 py-5 text-center">
+            <p className="text-[10.5px] font-semibold text-ink-400">타고난 기질 케미</p>
+            <p className="tnum mt-2 text-[36px] font-extrabold leading-none tracking-tightest text-ink-900">
+              {free.bond.score}
+              <span className="ml-0.5 text-[15px] font-bold text-ink-400">점</span>
+            </p>
+            <span className="mt-3 inline-flex rounded-full bg-olive-50 px-3 py-1 text-[10.5px] font-semibold text-olive-800">
+              {free.bond.label}
             </span>
-          ) : null}
+          </div>
+          <div className="rounded-2xl border border-mist-200 bg-white px-5 py-5">
+            <p className="text-[13px] font-semibold leading-6 text-ink-900">{free.bond.line}</p>
+            <p className="mt-2 text-[12px] leading-6 text-ink-500">{free.bond.detail}</p>
+          </div>
         </div>
 
-        {/* 막대 그래프 */}
+        {unlocked ? (
+          <>
+            <PremiumBlock title={premium.bond.fit.title}>
+              {premium.bond.fit.lines.map((line) => (
+                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
+                  {line}
+                </p>
+              ))}
+            </PremiumBlock>
+            <PremiumBlock title={premium.bond.clash.title}>
+              {premium.bond.clash.lines.map((line) => (
+                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
+                  {line}
+                </p>
+              ))}
+            </PremiumBlock>
+            <PremiumBlock title={premium.bond.lasting.title}>
+              {premium.bond.lasting.lines.map((line) => (
+                <p key={line} className="text-[12.5px] leading-6 text-ink-700">
+                  {line}
+                </p>
+              ))}
+            </PremiumBlock>
+          </>
+        ) : (
+          <LockedCard preview={lockedOf('bond')} onUnlock={openPaywall} />
+        )}
+      </section>
+
+      {/* ④ 월별 관계 흐름 */}
+      <section className="border-b border-mist-200 py-9 sm:py-11">
+        <SectionHead
+          index="4"
+          title="월별 관계 흐름"
+          caption="앞으로 1년, 이 사람 마음이 언제 움직이는지 봤어요."
+          aside={
+            <span className="rounded-full bg-olive-700 px-3 py-1 text-[11px] font-semibold text-white">
+              가장 뜨거운 달 · {free.monthly.peak.label}
+            </span>
+          }
+        />
+
+        {/* 막대 그래프 — 12개월 전체 공개 */}
         <div className="mt-6 rounded-2xl border border-mist-200 bg-white px-3 pb-4 pt-6 sm:px-5">
           <div className="flex h-[168px] items-end gap-[3px] sm:gap-2">
-            {monthly.points.map((p) => {
+            {free.monthly.points.map((p) => {
               const height = Math.max(10, Math.round(((p.score - 20) / 80) * 100));
               return (
                 <div key={p.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
@@ -301,7 +531,7 @@ export default function ResultView() {
             })}
           </div>
           <div className="mt-2 flex gap-[3px] border-t border-mist-200 pt-2 sm:gap-2">
-            {monthly.points.map((p) => (
+            {free.monthly.points.map((p) => (
               <div key={`label-${p.key}`} className="flex-1 text-center">
                 <span
                   className={`text-[9.5px] sm:text-[10.5px] ${
@@ -317,35 +547,135 @@ export default function ResultView() {
           <p className="mt-2 text-center text-[10px] leading-4 text-ink-400">월 · 점수</p>
         </div>
 
-        <p className="mt-5 max-w-3xl text-[13px] leading-7 text-ink-700">{monthly.story}</p>
-
-        {/* 달별 한 줄 설명 */}
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {[...monthly.points]
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 4)
-            .map((p) => (
-              <div
-                key={`rowier-${p.key}`}
-                className={`rounded-xl border px-4 py-3 ${
-                  p.isPeak ? 'border-olive-300 bg-olive-50' : 'border-mist-200 bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-[12.5px] font-bold text-ink-900">
-                    {p.label} <span className="ml-1 font-medium text-ink-400">{p.headline}</span>
-                  </p>
-                  <span className={`tnum text-[12px] font-extrabold ${p.isPeak ? 'text-olive-800' : 'text-ink-500'}`}>{p.score}</span>
-                </div>
-                <p className="mt-1.5 text-[11.5px] leading-5 text-ink-600">{p.reason}</p>
-              </div>
-            ))}
+        {/* 가장 좋은 달 1개만 상세 공개 */}
+        <div className="mt-4 rounded-2xl border border-olive-300 bg-olive-50 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12.5px] font-extrabold text-olive-900">
+              가장 좋은 달 · {free.monthly.peak.label}{' '}
+              <span className="ml-1 font-medium text-olive-700">{free.monthly.peak.headline}</span>
+            </p>
+            <span className="tnum text-[12px] font-extrabold text-olive-800">
+              {free.monthly.points.find((p) => p.isPeak)?.score ?? ''}점
+            </span>
+          </div>
+          <p className="mt-1.5 text-[12px] leading-6 text-ink-700">{free.monthly.peak.reason}</p>
         </div>
-        <p className="mt-3 text-[10.5px] leading-5 text-ink-400">{monthly.note}</p>
+        <p className="mt-2.5 text-[10.5px] leading-5 text-ink-400">{free.monthly.note}</p>
+
+        {unlocked ? (
+          <>
+            <PremiumBlock title="달마다 흐름이 달라지는 이유">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {premium.monthly.points.map((p) => (
+                  <div key={p.key} className="rounded-xl bg-white px-3.5 py-3 ring-1 ring-olive-100">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11.5px] font-bold text-ink-900">
+                        {p.label} <span className="ml-1 font-medium text-ink-400">{p.headline}</span>
+                      </p>
+                      <span className="tnum text-[11px] font-extrabold text-olive-800">{p.score}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-5 text-ink-600">{p.reason}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="pt-1 text-[12px] leading-6 text-ink-700">{premium.monthly.story}</p>
+            </PremiumBlock>
+            <PremiumBlock title="먼저 연락하기 좋은 시기">
+              <p className="text-[12.5px] leading-6 text-ink-700">{premium.monthly.contactWindow}</p>
+            </PremiumBlock>
+            <PremiumBlock title="관계가 멀어질 수 있는 시기">
+              <p className="text-[12.5px] leading-6 text-ink-700">{premium.monthly.distanceWindow}</p>
+            </PremiumBlock>
+          </>
+        ) : (
+          <LockedCard preview={lockedOf('monthly')} onUnlock={openPaywall} />
+        )}
       </section>
 
-      {/* ④ 이렇게 하라냥 */}
-      <section className="py-9 sm:py-11">
+      {/* ⑤ 실제 대화 분석 */}
+      <section className="border-b border-mist-200 py-9 sm:py-11">
+        <SectionHead
+          index="5"
+          title="실제 대화 분석"
+          caption="카톡 대화에서 호감 신호를 찾아 읽었어요."
+        />
+
+        {free.chat.included ? (
+          <div className="mt-6 rounded-2xl border border-mist-200 bg-white px-5 py-5 sm:px-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <StatCard
+                label="대화 온도"
+                value={`${free.chat.temperature}점`}
+                note="선톡·질문·지속성 등 반영"
+              />
+              <div className="col-span-2 rounded-2xl border border-mist-200 bg-white px-4 py-3.5 sm:col-span-2">
+                <p className="text-[10.5px] font-semibold text-ink-400">대화량</p>
+                <p className="mt-1 text-[12.5px] font-bold leading-5 text-ink-900">{free.chat.volume}</p>
+              </div>
+            </div>
+
+            {free.chat.signal ? (
+              <div className="mt-3 rounded-xl bg-mist-100 px-4 py-3.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-olive-700 px-2 py-0.5 text-[9.5px] font-bold text-white">무료 맛보기</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[9.5px] font-bold text-olive-700 ring-1 ring-olive-200">
+                    {free.chat.signal.tag}
+                  </span>
+                  <span className="text-[10.5px] text-ink-400">{themName}의 말</span>
+                </div>
+                {free.chat.signal.quote ? (
+                  <p className="mt-2 text-[14px] font-semibold leading-6 text-ink-900">“{free.chat.signal.quote}”</p>
+                ) : null}
+                <p className="mt-1.5 text-[12px] leading-5 text-ink-600">{free.chat.signal.why}</p>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-dashed border-mist-300 bg-mist-50 px-5 py-5">
+            <p className="text-[12.5px] leading-6 text-ink-600">
+              {free.chat.hint}{' '}
+              <Link href="/test" className="font-semibold text-ink-900 underline underline-offset-2">
+                대화 넣고 다시 보기
+              </Link>
+            </p>
+          </div>
+        )}
+
+        {unlocked ? (
+          <PremiumBlock title="대화 심층 분석">
+            <p className="text-[12.5px] leading-6 text-ink-700">
+              <span className="font-bold text-ink-900">질문 빈도</span> — {premium.chat.questionLine}
+            </p>
+            <p className="text-[12.5px] leading-6 text-ink-700">
+              <span className="font-bold text-ink-900">선톡 패턴 변화</span> — {premium.chat.initiationLine}
+            </p>
+            <p className="text-[12.5px] leading-6 text-ink-700">
+              <span className="font-bold text-ink-900">관심 변화</span> — {premium.chat.changeLine}
+            </p>
+            <p className="text-[12.5px] leading-6 text-ink-700">
+              <span className="font-bold text-ink-900">관심 표현</span> — {premium.chat.interestLine}
+            </p>
+            {premium.chat.quotes.length ? (
+              <ul className="space-y-2 pt-1">
+                {premium.chat.quotes.map((q, i) => (
+                  <li key={`${q.quote}-${i}`} className="rounded-xl bg-white px-4 py-3 ring-1 ring-olive-100">
+                    <span className="rounded-full bg-olive-50 px-2 py-0.5 text-[9.5px] font-bold text-olive-700">{q.tag}</span>
+                    {q.quote ? <p className="mt-1.5 text-[13px] font-semibold text-ink-900">“{q.quote}”</p> : null}
+                    <p className="mt-1 text-[11.5px] leading-5 text-ink-600">{q.why}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[12px] leading-6 text-ink-500">{premium.chat.hint}</p>
+            )}
+          </PremiumBlock>
+        ) : (
+          <LockedCard preview={lockedOf('chat')} onUnlock={openPaywall} />
+        )}
+      </section>
+
+      {/* ⑥ 이렇게 다가가 보라냥 */}
+      <section className="border-b border-mist-200 py-9 sm:py-11">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -356,55 +686,99 @@ export default function ResultView() {
             className="h-12 w-12 shrink-0 rounded-full bg-olive-50 ring-1 ring-mist-200"
           />
           <div>
-            <p className="text-[11px] font-semibold text-olive-700">4번째 이야기 · 좋은 날과 방법</p>
-            <h2 className="mt-0.5 text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">
-              이렇게 하라냥
-            </h2>
+            <p className="text-[11px] font-semibold text-olive-700">6번째 이야기</p>
+            <h2 className="mt-0.5 text-[19px] font-extrabold tracking-tightest text-ink-900 sm:text-[22px]">이렇게 다가가 보라냥</h2>
             <p className="mt-1 text-[11.5px] leading-5 text-ink-500">두 사람 기질을 합쳐서, 실제로 움직일 날과 방법을 골랐어요.</p>
           </div>
         </div>
 
-        {/* 좋은 날짜 */}
-        <p className="mt-5 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium leading-6 text-olive-900">
-          {plan.monthLine}
-        </p>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          {plan.dates.map((d, i) => (
-            <div
-              key={d.iso}
-              className={`rounded-2xl border px-4 py-4 ${
-                i === 0 ? 'border-olive-600 bg-olive-700 text-white' : 'border-mist-200 bg-white'
-              }`}
-            >
-              <p className={`text-[10px] font-semibold ${i === 0 ? 'text-olive-100' : 'text-ink-400'}`}>
-                {i === 0 ? '가장 좋은 날' : `후보 ${i + 1}`}
-              </p>
-              <p className={`tnum mt-1 text-[18px] font-extrabold tracking-tightest ${i === 0 ? 'text-white' : 'text-ink-900'}`}>
-                {d.label}
-              </p>
-              <p className={`mt-2 text-[11.5px] leading-5 ${i === 0 ? 'text-olive-50' : 'text-ink-600'}`}>{d.why}</p>
-              <p className={`mt-2 border-t pt-2 text-[11px] leading-5 ${i === 0 ? 'border-olive-600 text-olive-100' : 'border-mist-200 text-ink-500'}`}>
-                {d.tip}
-              </p>
-            </div>
-          ))}
-        </div>
+        {!unlocked ? (
+          <div className="mt-5 rounded-2xl border border-mist-200 bg-white px-5 py-5">
+            <p className="text-[13px] font-extrabold leading-6 text-ink-900">
+              가장 좋은 날짜 3개와 다가가는 방법도 분석해 뒀다냥
+            </p>
+            <p className="mt-1.5 text-[11.5px] leading-5 text-ink-500">
+              언제 연락하면 좋은지, 무슨 말로 시작하면 되는지, 피해야 할 행동까지 준비해 뒀다냥.
+            </p>
+          </div>
+        ) : null}
 
-        {/* 행동 추천 */}
-        <div className="mt-3 rounded-2xl border border-mist-200 bg-mist-50 px-5 py-5 sm:px-6">
-          <p className="text-[13.5px] font-extrabold text-ink-900">이렇게 다가가 보라냥</p>
-          <ul className="mt-3.5 space-y-3">
-            {plan.actions.map((a, i) => (
-              <li key={i} className="flex gap-2.5 text-[12.5px] leading-6 text-ink-700">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink-900 text-[10px] font-bold text-white">
-                  {i + 1}
-                </span>
-                <span>{a}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[12px] leading-6 text-olive-800">{plan.closing}</p>
-        </div>
+        {unlocked ? (
+          <>
+            <PremiumBlock title="가장 좋은 날짜 TOP 3">
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {premium.plan.dates.map((d, i) => (
+                  <div
+                    key={d.iso}
+                    className={`rounded-2xl px-4 py-4 ${
+                      i === 0 ? 'bg-olive-700 text-white' : 'bg-white text-ink-900 ring-1 ring-olive-100'
+                    }`}
+                  >
+                    <p className={`text-[10px] font-semibold ${i === 0 ? 'text-olive-100' : 'text-ink-400'}`}>
+                      {i === 0 ? '가장 좋은 날' : `후보 ${i + 1}`}
+                    </p>
+                    <p className="tnum mt-1 text-[16px] font-extrabold tracking-tightest">{d.label}</p>
+                    <p className={`mt-2 text-[11px] leading-5 ${i === 0 ? 'text-olive-50' : 'text-ink-600'}`}>{d.why}</p>
+                    <p className={`mt-2 border-t pt-2 text-[11px] leading-5 ${i === 0 ? 'border-olive-600 text-olive-100' : 'border-mist-200 text-ink-500'}`}>
+                      {d.tip}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </PremiumBlock>
+            <PremiumBlock title="먼저 연락해도 좋은 시기">
+              <p className="text-[12.5px] leading-6 text-ink-700">{premium.plan.contactTip}</p>
+            </PremiumBlock>
+            <PremiumBlock title="추천 대화 주제">
+              <ul className="space-y-2">
+                {premium.plan.topics.map((t) => (
+                  <li key={t} className="flex gap-2 text-[12.5px] leading-6 text-ink-700">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-olive-600" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </PremiumBlock>
+            <PremiumBlock title="효과적인 접근 방식">
+              {premium.plan.approach.map((a) => (
+                <p key={a} className="text-[12.5px] leading-6 text-ink-700">
+                  {a}
+                </p>
+              ))}
+            </PremiumBlock>
+            <PremiumBlock title="피해야 할 행동">
+              <ul className="space-y-2">
+                {premium.plan.avoid.map((a) => (
+                  <li key={a} className="flex gap-2 text-[12.5px] leading-6 text-ink-700">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay-200" />
+                    <span>{a}</span>
+                  </li>
+                ))}
+              </ul>
+            </PremiumBlock>
+            <PremiumBlock title="관계 발전 액션 플랜">
+              <ul className="space-y-3">
+                {premium.plan.actions.map((a, i) => (
+                  <li key={a} className="flex gap-2.5 text-[12.5px] leading-6 text-ink-700">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink-900 text-[10px] font-bold text-white">
+                      {i + 1}
+                    </span>
+                    <span>{a}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="rounded-xl bg-white px-4 py-3 text-[12px] leading-6 text-olive-800">{premium.plan.closing}</p>
+            </PremiumBlock>
+          </>
+        ) : (
+          <LockedCard preview={lockedOf('plan')} onUnlock={openPaywall} />
+        )}
+      </section>
+
+      {/* ⑦ 결제 유도 */}
+      <section id="premium" className="py-9 sm:py-11">
+        <PaywallCard paywall={paywall} onOpen={openPaywall} />
+        <p className="mt-3 text-center text-[10.5px] leading-5 text-ink-400">{paywall.note}</p>
       </section>
 
       <section className="border-t border-mist-200 pt-4">
@@ -430,6 +804,40 @@ export default function ResultView() {
           </Link>
         </div>
       </section>
+
+      {/* 결제 안내 모달 */}
+      {paywallOpen ? (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-ink-900/55 px-5 py-8 print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paywall-title"
+          onClick={() => setPaywallOpen(false)}
+        >
+          <div
+            className="w-full max-w-[400px] rounded-3xl bg-white px-6 py-6 shadow-lift"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[9.5px] font-bold tracking-[0.14em] text-olive-700">LOVE SIGNAL PREMIUM</span>
+              <span className="tnum text-[12px] font-extrabold text-ink-900">4,900원</span>
+            </div>
+            <h3 id="paywall-title" className="mt-3 text-[18px] font-extrabold tracking-tightest text-ink-900">
+              결제 연결 전이에요
+            </h3>
+            <p className="mt-2.5 text-[12.5px] leading-6 text-ink-600">
+              지금은 GitHub Pages 정적 버전이라 결제 기능이 아직 연결되지 않았어요. 서버와 결제를 연결하면 4,900원
+              결제 후 이 화면에서 바로 잠금이 풀립니다.
+            </p>
+            <p className="mt-3 rounded-xl bg-mist-50 px-4 py-3 text-[11.5px] leading-5 text-ink-500">
+              결제가 연결되면 {themName}의 연애 스타일, 대화 속 호감 신호, 가장 좋은 날짜 TOP 3까지 한 번에 열려요.
+            </p>
+            <button type="button" onClick={() => setPaywallOpen(false)} className="btn-primary mt-5 w-full !py-3.5 text-[13px]">
+              닫기
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

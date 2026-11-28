@@ -186,8 +186,13 @@ const hasBatchim = (word: string): boolean => {
 };
 
 /** 받침에 맞춰 조사를 붙인다. */
-const josa = (word: string, withBatchim: string, without: string): string =>
+export const josa = (word: string, withBatchim: string, without: string): string =>
   `${word}${hasBatchim(word) ? withBatchim : without}`;
+
+/** 기질 이미지·문장 (무료/유료 리포트가 함께 쓴다) */
+export const elementNature = (e: Element) => ELEMENT_NATURE[e];
+export const elementGift = (e: Element) => ELEMENT_GIFT[e];
+export const elementLack = (e: Element) => ELEMENT_LACK[e];
 
 function strongestElements(chart: SajuChart): { strong: Element; weak: Element } {
   const entries = Object.entries(chart.elements) as [Element, number][];
@@ -483,12 +488,14 @@ function dateWhy(c: DayFlowCandidate): string {
   return '두 사람 흐름이 무난하게 맞는 날이에요.';
 }
 
-function bondLine(bond: BondKind): string {
+export function bondLineText(bond: BondKind): string {
   if (bond === 'pull') return '타고난 결이 서로 자연스럽게 끌리는 편이에요';
   if (bond === 'clash') return '부딪히지만 그만큼 강하게 끌리는 편이에요';
   if (bond === 'friction') return '살짝 어긋나서 맞춰가는 재미가 있는 편이에요';
   return '무난하게 오래 갈 수 있는 편이에요';
 }
+
+const bondLine = bondLineText;
 
 export function buildPlan(ctx: InsightContext): PlanView {
   const flow = [...monthlyFlow(ctx.meChart, ctx.themChart, ctx.today, 12)].sort((a, b) => b.score - a.score);

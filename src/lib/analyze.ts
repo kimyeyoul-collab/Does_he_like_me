@@ -9,14 +9,22 @@ import {
 import { analyzeChat, ChatAnalysis, parseChat, ParsedChat, extractSignalQuotes, QuoteSignal } from './chat-analyzer';
 import { mbtiCompatibility, MbtiCompat, mbtiByCode } from './mbti';
 import {
+  DateView,
   HeroView,
+  MonthlyPointView,
   MonthlyView,
   PlanView,
+  StatItem,
   ThemProfileView,
+  bondLineText,
   buildHero,
   buildMonthly,
   buildPlan,
   buildThemProfile,
+  elementGift,
+  elementLack,
+  elementNature,
+  josa,
 } from './insight';
 
 export type CalendarType = 'solar' | 'lunar';
@@ -101,32 +109,132 @@ export interface SignalCard {
   metric?: string;
 }
 
-export interface AnalysisResult {
-  version: 2;
-  createdAt: number;
-  mode: 'full' | 'basic';
+export interface MonthlyBar {
+  key: string;
+  year: number;
+  month: number;
+  label: string;
+  score: number;
+  level: MonthlyPointView['level'];
+  isPeak: boolean;
+}
+
+/**
+ * 무료 40% 영역.
+ * 결제 없이 항상 그대로 보여 주는 데이터만 담는다. 잠긴 내용은 여기에 넣지 않는다.
+ */
+export interface FreeReport {
   score: number;
   scoreLabel: string;
+  scoreHeadline: string;
   scoreMessage: string;
   confidence: number;
   confidenceLabel: string;
-  areas: AreaScore[];
-  me: { nickname: string; mbti: string; chart: SajuChart; ilju: string };
-  them: { nickname: string; mbti: string; chart: SajuChart; ilju: string };
+  /** 신뢰도가 확정 확률로 읽히지 않도록 붙이는 안내 */
+  confidenceNote: string;
+  /** 대화 온도 · 상대가 먼저 · 만남 제안 · 답장 속도 */
+  stats: StatItem[];
+  them: {
+    nickname: string;
+    mbti: { code: string; name: string; line: string } | null;
+    natureTitle: string;
+    natureLine: string;
+    tagline: string;
+  };
+  bond: {
+    score: number;
+    label: string;
+    line: string;
+    detail: string;
+  };
+  monthly: {
+    points: MonthlyBar[];
+    peak: { label: string; headline: string; reason: string };
+    note: string;
+  };
+  chat: {
+    included: boolean;
+    temperature: number | null;
+    volume: string;
+    signal: QuoteSignal | null;
+    hint: string;
+  };
+}
+
+/**
+ * 유료 60% 영역.
+ * 잠금 상태에서는 이 객체의 값이 DOM에 렌더링되지 않는다.
+ * 서버/API로 옮길 때는 이 블록만 API 응답으로 교체하면 된다.
+ */
+export interface PremiumReport {
+  them: {
+    style: { title: string; lines: string[] };
+    onlyIfLike: { title: string; items: string[] };
+    hiddenMind: { title: string; lines: string[] };
+  };
+  bond: {
+    fit: { title: string; lines: string[] };
+    clash: { title: string; lines: string[] };
+    lasting: { title: string; lines: string[] };
+  };
+  monthly: {
+    points: { key: string; label: string; score: number; headline: string; reason: string }[];
+    story: string;
+    contactWindow: string;
+    distanceWindow: string;
+  };
+  chat: {
+    included: boolean;
+    questionLine: string;
+    initiationLine: string;
+    changeLine: string;
+    interestLine: string;
+    quotes: QuoteSignal[];
+    hint: string;
+  };
+  plan: {
+    dates: DateView[];
+    contactTip: string;
+    topics: string[];
+    approach: string[];
+    avoid: string[];
+    actions: string[];
+    closing: string;
+  };
+}
+
+/** 잠금 카드에 쓰는 메타 정보(제목·설명·포함 항목 이름만 담고 내용은 담지 않는다) */
+export interface LockedPreview {
+  key: 'them' | 'bond' | 'monthly' | 'chat' | 'plan';
+  badge: 'PREMIUM';
+  title: string;
+  description: string;
+  items: string[];
+}
+
+export interface PaywallView {
+  productName: string;
+  headline: string;
+  subline: string;
+  items: string[];
+  ctaLabel: string;
+  priceLabel: string;
+  totalLabel: string;
+  note: string;
+}
+
+export interface AnalysisResult {
+  version: 3;
+  createdAt: number;
+  mode: 'full' | 'basic';
+  me: { nickname: string; mbti: string };
+  them: { nickname: string; mbti: string };
   situation: SituationInput;
-  chat: ChatAnalysis | null;
-  mbti: MbtiCompat;
-  saju: CompatResult;
-  positives: SignalCard[];
-  cautions: SignalCard[];
-  advice: string[];
+  free: FreeReport;
+  premium: PremiumReport;
+  locked: LockedPreview[];
+  paywall: PaywallView;
   disclaimer: string;
-  /** 아래 네 개가 결과 화면의 4단 구조를 만든다. */
-  hero: HeroView;
-  themProfile: ThemProfileView;
-  monthly: MonthlyView;
-  plan: PlanView;
-  quotes: QuoteSignal[];
 }
 
 const DISCLAIMER =
@@ -184,6 +292,105 @@ export interface AnalyzeOptions {
   previousScore?: number | null;
 }
 
+/** '~합니다'를 결과 화면의 말투(해요체)로 바꾼다. */
+function plain(text: string): string {
+  return text.replace(/합니다\./g, '해요.').replace(/습니다\./g, '어요.').replace(/입니다\./g, '이에요.');
+}
+
+function firstNumber(text: string): number | null {
+  const m = text.match(/(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
+/** 결과 1번 섹션의 기본 지표 4개. 대화가 없으면 '모름'으로 정직하게 둔다. */
+function buildFreeStats(chat: ChatAnalysis | null, situation: SituationInput): StatItem[] {
+  const metric = (key: string) => chat?.metrics.find((m) => m.key === key) ?? null;
+  const initiation = metric('initiation');
+  const meetup = metric('meetup');
+  const speed = metric('speed');
+
+  const stats: StatItem[] = [
+    {
+      label: '대화 온도',
+      value: chat ? `${chat.score}점` : '대화 미포함',
+      note: chat ? `메시지 ${chat.messageCount}개 · ${chat.days}일` : '대화를 넣으면 계산돼요',
+    },
+  ];
+
+  if (chat && initiation?.available) {
+    const m = initiation.value.match(/(\d+)번의 대화 중 (\d+)번/);
+    stats.push({
+      label: '상대가 먼저',
+      value: m ? `${m[2]}/${m[1]}번` : '계산 중',
+      note: '대화를 연 횟수',
+    });
+  } else {
+    stats.push({ label: '상대가 먼저', value: situation.initiator, note: '직접 고른 패턴' });
+  }
+
+  if (chat) {
+    const count = meetup?.available ? firstNumber(meetup.value) ?? 0 : 0;
+    stats.push({
+      label: '만남 제안',
+      value: count > 0 ? `${count}회` : '아직 없음',
+      note: '상대가 먼저 꺼낸 약속',
+    });
+  } else {
+    stats.push({ label: '만남 제안', value: '모름', note: `최근 만남 ${situation.meetings}` });
+  }
+
+  if (chat && speed?.available) {
+    stats.push({
+      label: '답장 속도',
+      value: speed.value.replace('상대 평균 ', '').split(' · ')[0],
+      note: '시간 정보가 있는 대화 기준',
+    });
+  } else {
+    stats.push({ label: '답장 속도', value: '모름', note: '시간 정보가 있는 대화가 필요해요' });
+  }
+
+  return stats;
+}
+
+/** 기운이 맞물리는 결을 쉬운 말로 옮긴 문장 (기술 용어 없음) */
+const FIT_TEXT: Record<string, string> = {
+  천간합: '두 사람의 중심 기운이 처음부터 자연스럽게 끌리는 결이에요. 이유 없이 편했던 순간이 여기에 해당해요.',
+  상생: '한쪽이 다른 쪽을 북돋는 흐름이에요. 먼저 챙기는 쪽이 생기면 관계가 부드럽게 풀려요.',
+  '상생(역방향)': '상대의 기운이 나를 채워 주는 흐름이에요. 상대가 먼저 다가올 때 관계가 자연스럽게 움직여요.',
+  상극: '서로 다른 방향을 보는 결이에요. 다르기 때문에 끌리지만, 밀어붙이면 부딪혀요.',
+  무난: '특별히 부딪히지도, 강하게 얽히지도 않는 결이에요. 관계의 온도는 실제 대화가 더 크게 좌우해요.',
+};
+
+/** 잠금을 풀었을 때 보여 줄 추천 대화 주제 */
+const GROUP_TOPICS: Record<string, string[]> = {
+  분석형: [
+    '요즘 재미 붙은 거 하나만 콕 집어 물어보기 (취미·책·영상)',
+    '지난번에 말한 일이 어떻게 됐는지 이어 묻기',
+    '내 고민 하나를 꺼내고 "네 생각이 궁금해"로 끝내기',
+  ],
+  외교형: [
+    '요즘 마음이 편했던 순간이 언제였는지 물어보기',
+    '내가 좋아하는 노래나 글을 하나 보내고 왜 좋은지 말하기',
+    '힘들었던 하루를 털어놓고 "너는 어떻게 풀어?" 묻기',
+  ],
+  관리자형: [
+    '이번 주에 제일 기대되는 일이 뭔지 물어보기',
+    '같이 해볼 수 있는 작은 약속 하나 제안하기',
+    '요즘 챙기고 있는 일이 뭔지 관심 있게 물어보기',
+  ],
+  탐험가형: [
+    '요즘 새로 해본 게 있냐고 물어보기',
+    '가보고 싶은 곳 하나를 콕 집어 같이 가자고 하기',
+    '지금 웃긴 영상 하나 보내고 반응 보기',
+  ],
+};
+
+const AVOID_EXTRA = [
+  '답장을 재촉하는 말 ("왜 답이 없어?" 같은 톤)',
+  '"나 좋아해?"처럼 답을 요구하는 질문',
+  '하루에 여러 번 몰아서 보내기',
+];
+
 export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): AnalysisResult {
   const meChart = buildSaju(personBirth(payload.me));
   const themChart = buildSaju(personBirth(payload.them));
@@ -235,7 +442,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
     },
     {
       key: 'saju',
-      label: '사주 해석',
+      label: '타고난 기질',
       score: saju.score,
       weight: mode === 'full' ? 15 : 20,
       note: '두 사람이 타고난 기질이 서로 어떻게 맞물리는지 봤어요.',
@@ -260,7 +467,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 
   const scoreLabel =
     mode === 'basic'
-      ? '성향 궁합 참고 지수'
+      ? '성향 케미 참고 지수'
       : score >= 78
         ? '호감 신호가 뚜렷해요'
         : score >= 63
@@ -271,7 +478,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 
   const scoreMessage =
     mode === 'basic'
-      ? '대화 데이터 없이 MBTI와 사주, 직접 고른 행동만으로 계산한 참고 지수예요. 실제 호감을 확률로 단정하지 않습니다. 대화를 추가하면 훨씬 구체적으로 볼 수 있어요.'
+      ? '대화 데이터 없이 MBTI와 타고난 기질, 직접 고른 행동만으로 계산한 참고 지수예요. 실제 호감을 확률로 단정하지 않습니다. 대화를 추가하면 훨씬 구체적으로 볼 수 있어요.'
       : score >= 78
         ? '대화와 행동 양쪽에서 상대의 관심을 보여주는 신호가 여러 개 발견됐어요. 다만 친절한 성격과 구분하기 위해 만남의 실행 여부를 함께 확인해 보세요.'
         : score >= 63
@@ -333,7 +540,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   if (mode === 'basic') {
     cautions.push({
       title: '대화 데이터 없음',
-      detail: 'MBTI와 사주만으로는 호감을 판단할 수 없어요. 최근 카톡 대화를 넣으면 대화 패턴 35%가 반영됩니다.',
+      detail: 'MBTI와 타고난 기질만으로는 호감을 판단할 수 없어요. 최근 카톡 대화를 넣으면 대화 패턴 35%가 반영됩니다.',
       metric: '신뢰도',
     });
   }
@@ -418,41 +625,292 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const monthly = buildMonthly(insightContext);
   const plan = buildPlan(insightContext);
 
-  return {
-    version: 2,
-    createdAt: Date.now(),
-    mode,
+  const meName = insightContext.meName;
+  const themName = insightContext.themName;
+  const meType = insightContext.meType;
+  const themType = insightContext.themType;
+  const bondKind = insightContext.bond;
+  const meNature = elementNature(meChart.dayMaster.element);
+  const themNature = elementNature(themChart.dayMaster.element);
+
+  // =============================================================== 무료 40%
+  const peak = monthly.points.find((p) => p.isPeak) ?? monthly.points[0];
+  const byScoreDesc = [...monthly.points].sort((a, b) => b.score - a.score);
+  const byScoreAsc = [...monthly.points].sort((a, b) => a.score - b.score);
+  const metric = (key: string) => chat?.metrics.find((m) => m.key === key) ?? null;
+  const question = metric('question');
+  const change = metric('change');
+  const interest = metric('interest');
+  const initiation = metric('initiation');
+
+  const strong = chat ? [...chat.metrics].filter((m) => m.available).sort((a, b) => b.score - a.score)[0] : null;
+  const freeSignal: QuoteSignal | null = chat
+    ? (quotes[0] ??
+      (strong
+        ? {
+            quote: strong.evidence[0]?.quote ?? '',
+            tag: strong.label,
+            why: `${strong.detail.split('. ')[0]}.`,
+          }
+        : null))
+    : null;
+
+  const confidenceNote =
+    confidence >= 60
+      ? `대화 ${chat?.messageCount ?? 0}개를 근거로 계산했어요. 신뢰도는 '얼마나 많은 근거로 봤는지'를 뜻하고, 호감의 확률과는 다른 값이에요.`
+      : confidence >= 40
+        ? '근거가 아직 넉넉하지 않아요. 신뢰도는 확정 확률이 아니라, 얼마나 많은 자료로 봤는지를 뜻해요.'
+        : '지금은 근거가 적어 점수가 흔들릴 수 있어요. 신뢰도는 확정 확률이 아니에요. 대화를 넣으면 크게 올라가요.';
+
+  const free: FreeReport = {
     score,
     scoreLabel,
+    scoreHeadline: hero.headline,
     scoreMessage,
     confidence,
     confidenceLabel,
-    areas,
-    me: {
-      nickname: payload.me.nickname || '나',
-      mbti: payload.me.mbti,
-      chart: meChart,
-      ilju: meChart.dayPillarName,
-    },
+    confidenceNote,
+    stats: buildFreeStats(chat, payload.situation),
     them: {
-      nickname: payload.them.nickname || '상대',
-      mbti: payload.them.mbti,
-      chart: themChart,
-      ilju: themChart.dayPillarName,
+      nickname: themName,
+      mbti: themProfile.mbti,
+      natureTitle: themProfile.nature.title,
+      natureLine: themProfile.nature.line,
+      tagline: themProfile.headline,
     },
+    bond: {
+      score: saju.score,
+      label: saju.label,
+      line: `${josa(meName, '은', '는')} ${meNature.image} 같은 기질, ${josa(themName, '은', '는')} ${themNature.image} 같은 기질이에요. ${bondLineText(bondKind)}.`,
+      detail: mbtiKnown
+        ? `말로 표현하는 방식은 '${mbti.label}' 쪽에 가까워요.`
+        : '두 사람 MBTI를 넣으면 말로 표현하는 방식까지 볼 수 있어요.',
+    },
+    monthly: {
+      points: monthly.points.map((p) => ({
+        key: p.key,
+        year: p.year,
+        month: p.month,
+        label: p.label,
+        score: p.score,
+        level: p.level,
+        isPeak: p.isPeak,
+      })),
+      peak: { label: peak.label, headline: peak.headline, reason: peak.reason },
+      note: monthly.note,
+    },
+    chat: chat
+      ? {
+          included: true,
+          temperature: chat.score,
+          volume: `최근 ${chat.days}일 동안 메시지 ${chat.messageCount}개 (내가 ${chat.myCount}개 · ${themName} ${chat.themCount}개)`,
+          signal: freeSignal,
+          hint: '',
+        }
+      : {
+          included: false,
+          temperature: null,
+          volume: '',
+          signal: null,
+          hint: '카톡 대화를 넣으면 이 사람이 실제로 한 말 중에서 호감 신호를 콕 집어 보여드려요. 지금은 성향과 행동만으로 본 결과예요.',
+        },
+  };
+
+  // =============================================================== 유료 60%
+  const goodMbtiItem = mbti.items.find((i) => i.tone === 'good');
+  const cautionMbtiItem = mbti.items.find((i) => i.tone === 'caution');
+
+  const initiatorTip =
+    payload.situation.initiator === '내가 먼저'
+      ? '지금은 내가 먼저 연락하는 쪽이니, 이번엔 하루만 기다려 보세요. 그래도 연락이 오면 그게 진짜 신호예요.'
+      : payload.situation.initiator === '상대가 먼저'
+        ? '상대가 먼저 말을 거는 편이니, 답장에 한 글자만 더 붙여 보세요.'
+        : payload.situation.initiator === '반반'
+          ? '연락이 반반이니, 다음엔 만남 쪽으로 한 칸 넘겨 보세요.'
+          : '누가 먼저 연락하는지 아직 모르겠다면, 이번 주에 한 번만 세어 보세요.';
+
+  const premium: PremiumReport = {
+    them: {
+      style: {
+        title: `${themName}의 연애 스타일`,
+        lines: themType
+          ? [plain(themType.contact), plain(themType.flirting), plain(themType.dating)]
+          : [themNature.love, themNature.line],
+      },
+      onlyIfLike: {
+        title: '좋아하는 사람에게만 나타나는 행동',
+        items: themProfile.onlyIfLike,
+      },
+      hiddenMind: {
+        title: '숨겨진 연애 심리',
+        lines: themType
+          ? [
+              `겉으로 보이는 모습 뒤에는 이런 마음이 있어요 — ${themNature.hidden}`,
+              `질투가 날 때는 이렇게 변해요 — ${plain(themType.jealousy)}`,
+              `마음이 식을 때는 이렇게 달라져요 — ${plain(themType.cooling)}`,
+            ]
+          : [themNature.hidden, `좋아하는 사람에게는 ${themNature.love}`],
+      },
+    },
+    bond: {
+      fit: {
+        title: '두 사람 기질이 맞물리는 방식',
+        lines: [
+          `${meName}의 강점은 ${elementGift(meChart.dayMaster.element)}이고, ${themName}의 강점은 ${elementGift(themChart.dayMaster.element)}이에요. ${FIT_TEXT[saju.elementFit] ?? FIT_TEXT['무난']}`,
+          mbtiKnown && goodMbtiItem
+            ? plain(goodMbtiItem.detail)
+            : '두 사람 MBTI를 넣으면 표현 방식이 어떻게 맞물리는지까지 볼 수 있어요.',
+          themType ? `${themName}는 ${plain(themType.flirting)}` : themNature.love,
+        ],
+      },
+      clash: {
+        title: '갈등이 생기는 지점',
+        lines: [
+          bondKind === 'clash'
+            ? '끌림이 강한 만큼 생활 리듬과 말하는 방식이 정면으로 부딪히는 결이에요. 말이 빨라질수록 오해가 커져요.'
+            : bondKind === 'friction'
+              ? '살짝 어긋나는 결이라 사소한 말투에서 서운함이 쌓이기 쉬워요.'
+              : '크게 부딪히는 결은 아니지만, 서로 다르게 표현해서 서운해지는 지점이 있어요.',
+          mbtiKnown && cautionMbtiItem
+            ? plain(cautionMbtiItem.detail)
+            : `${mbti.label} 조합이라 표현 차이를 '고치기'보다 '번역'하는 게 중요해요.`,
+          `${themName}는 ${elementLack(themChart.dayMaster.element)}이 서툰 편이라, 그 부분을 자주 확인하려 하면 부담이 될 수 있어요.`,
+        ],
+      },
+      lasting: {
+        title: '관계가 오래 이어지는 힘',
+        lines: [
+          `${themName}는 ${themNature.image} 기질이라 한번 정하면 오래 챙기는 쪽이에요. ${saju.label}이지만, 오래 가는 힘은 표현 속도를 맞추는 데서 나와요.`,
+          themType ? plain(themType.dating) : '확신이 서면 관계를 천천히 오래 끌고 가는 편이에요.',
+          meType
+            ? `${meName}는 ${meType.nickname} 쪽이라, 상대의 느린 표현을 기다릴 때 관계가 안정돼요.`
+            : '상대의 느린 표현을 기다려 주는 쪽이 관계를 오래 만듭니다.',
+        ],
+      },
+    },
+    monthly: {
+      points: monthly.points.map((p) => ({
+        key: p.key,
+        label: p.label,
+        score: p.score,
+        headline: p.headline,
+        reason: p.reason,
+      })),
+      story: monthly.story,
+      contactWindow: `먼저 연락해도 좋은 시기는 ${byScoreDesc.slice(0, 3).map((p) => p.label).join(' · ')}이에요. 이 달엔 ${themName} 쪽에서 먼저 말을 걸어올 여지가 커요.`,
+      distanceWindow: `${byScoreAsc[0].label}과 ${byScoreAsc[1].label}은 흐름이 조용한 때예요. 이때 연락을 늘리면 부담이 될 수 있으니, 편하게 지내다가 상대가 먼저 움직이는지 보세요.`,
+    },
+    chat: {
+      included: Boolean(chat),
+      questionLine: question?.available
+        ? `${question.value}. ${plain(question.detail)}`
+        : '질문 빈도는 상대 메시지가 8개 이상 있어야 계산돼요.',
+      initiationLine: initiation?.available
+        ? `${initiation.value}. ${plain(initiation.detail)}`
+        : '먼저 연락하는 패턴은 시간 정보가 있는 대화에서 더 정확히 보여요.',
+      changeLine: change?.available
+        ? `${change.value}. ${plain(change.detail)}`
+        : '대화가 더 쌓이면 후반에 관심이 커졌는지 줄었는지 비교할 수 있어요.',
+      interestLine: interest?.available
+        ? `${interest.value}. ${plain(interest.detail)}`
+        : '관심 표현은 상대 메시지가 8개 이상일 때 계산돼요.',
+      quotes: quotes.slice(0, 4),
+      hint: '카톡 대화를 넣으면 이 자리에 실제 문장이 들어와요.',
+    },
+    plan: {
+      dates: plan.dates,
+      contactTip: `${plan.monthLine} ${initiatorTip}`,
+      topics: themType
+        ? GROUP_TOPICS[themType.group] ?? GROUP_TOPICS['분석형']
+        : ['요즘 재미 붙은 거 하나 물어보기', '지난번에 말한 일 이어 묻기', '내 하루 이야기를 먼저 꺼내기'],
+      approach: [themProfile.approach, themType ? plain(themType.flirting) : ''].filter(Boolean),
+      avoid: [...(themType ? [plain(themType.caution)] : []), ...AVOID_EXTRA],
+      actions: plan.actions,
+      closing: plan.closing,
+    },
+  };
+
+  // =============================================================== 잠금 카드 메타
+  const locked: LockedPreview[] = [
+    {
+      key: 'them',
+      badge: 'PREMIUM',
+      title: `${themName}의 연애 스타일과 속마음`,
+      description: '겉으로 보이는 성격 말고, 좋아하는 사람 앞에서만 달라지는 부분을 풀어 뒀어요.',
+      items: [
+        '연애 스타일 상세 해석',
+        `좋아하는 사람에게만 보이는 행동 ${themProfile.onlyIfLike.length}가지`,
+        '숨겨진 연애 심리',
+      ],
+    },
+    {
+      key: 'bond',
+      badge: 'PREMIUM',
+      title: '두 사람 기질이 깊이 맞물리는 방식',
+      description: '같이 있을 때 어디서 편해지고, 어디서 부딪히는지까지 풀어 뒀어요.',
+      items: ['기질이 맞물리는 방식', '갈등이 생기는 지점', '관계가 오래 이어지는 힘'],
+    },
+    {
+      key: 'monthly',
+      badge: 'PREMIUM',
+      title: '12개월 흐름의 이유와 시기',
+      description: '막대 뒤에 있는 이유와, 연락을 걸어도 좋은 때와 피해야 할 때를 정리했어요.',
+      items: ['달마다 흐름이 달라지는 이유', '먼저 연락하기 좋은 시기', '관계가 멀어질 수 있는 시기'],
+    },
+    {
+      key: 'chat',
+      badge: 'PREMIUM',
+      title: chat ? '대화에서 나온 호감 신호 전체' : '대화를 넣으면 열리는 심층 분석',
+      description: chat
+        ? `메시지 ${chat.messageCount}개에서 찾은 신호를 문장 단위로 해석했어요.`
+        : '지금은 대화가 없어 이 부분을 계산하지 못했어요.',
+      items: ['질문 빈도 상세 분석', '선톡 패턴의 변화', '관심이 커지고 줄어든 지점', '실제 카톡에서 뽑은 호감 신호 문장과 해석'],
+    },
+    {
+      key: 'plan',
+      badge: 'PREMIUM',
+      title: '가장 좋은 날짜와 다가가는 방법',
+      description: '언제, 무슨 말로, 어떻게 다가갈지까지 골라 뒀다냥.',
+      items: [
+        '가장 좋은 연락 날짜 TOP 3',
+        '먼저 연락해도 좋은 시기',
+        '추천 대화 주제',
+        '효과적인 접근 방식',
+        '피해야 할 행동',
+        '관계 발전 액션 플랜',
+      ],
+    },
+  ];
+
+  const paywall: PaywallView = {
+    productName: 'LOVE SIGNAL PREMIUM',
+    headline: `${themName}의 진짜 마음이 궁금하지 않나요?`,
+    subline: '아직 확인하지 못한 호감 신호가 남아 있어요.',
+    items: [
+      '실제 카톡 대화에서 뽑은 호감 신호',
+      '좋아할 때만 보이는 행동 분석',
+      '두 사람 기질 심층 케미',
+      '가장 좋은 날짜 TOP 3',
+      '연락·접근 조언',
+    ],
+    ctaLabel: '상세 분석 리포트 열어보기',
+    priceLabel: '4,900원',
+    totalLabel: '4,900원 · 1회 결제',
+    note: '서버와 결제를 연결하면 4,900원 결제 후 이 화면에서 바로 잠금이 풀립니다.',
+  };
+
+  return {
+    version: 3,
+    createdAt: Date.now(),
+    mode,
+    me: { nickname: meName, mbti: payload.me.mbti },
+    them: { nickname: themName, mbti: payload.them.mbti },
     situation: payload.situation,
-    chat,
-    mbti,
-    saju,
-    positives: positives.slice(0, 5),
-    cautions: cautions.slice(0, 4),
-    advice,
+    free,
+    premium,
+    locked,
+    paywall,
     disclaimer: DISCLAIMER,
-    hero,
-    themProfile,
-    monthly,
-    plan,
-    quotes,
   };
 }
 
@@ -461,9 +919,20 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 // ---------------------------------------------------------------------------
 
 const PAYLOAD_KEY = 'dhlm.payload.v1';
-const RESULT_KEY = 'dhlm.result.v2';
-const LEGACY_RESULT_KEY = 'dhlm.result.v1';
+const RESULT_KEY = 'dhlm.result.v3';
+const LEGACY_RESULT_KEYS = ['dhlm.result.v2', 'dhlm.result.v1'];
 const HISTORY_KEY = 'dhlm.history.v1';
+/** 결제가 붙으면 서버 응답으로 이 값을 켜 준다. 지금은 항상 잠김(무료 40%만 열림). */
+const PREMIUM_KEY = 'dhlm.premium.v1';
+
+export function isPremiumUnlocked(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(PREMIUM_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export interface StoredResult {
   result: AnalysisResult;
@@ -475,10 +944,10 @@ export function saveLocal(payload: TestPayload, result: AnalysisResult) {
   try {
     window.localStorage.setItem(PAYLOAD_KEY, JSON.stringify(payload));
     window.localStorage.setItem(RESULT_KEY, JSON.stringify(result));
-    window.localStorage.removeItem(LEGACY_RESULT_KEY);
+    LEGACY_RESULT_KEYS.forEach((key) => window.localStorage.removeItem(key));
     const raw = window.localStorage.getItem(HISTORY_KEY);
     const history: { them: string; score: number; at: number; mode: string }[] = raw ? JSON.parse(raw) : [];
-    history.unshift({ them: result.them.nickname, score: result.score, at: result.createdAt, mode: result.mode });
+    history.unshift({ them: result.them.nickname, score: result.free.score, at: result.createdAt, mode: result.mode });
     window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 12)));
   } catch {
     // 저장 공간이 없거나 차단된 경우 조용히 넘어간다.
@@ -491,14 +960,14 @@ export function loadResult(): AnalysisResult | null {
     const raw = window.localStorage.getItem(RESULT_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AnalysisResult;
-      if (parsed && parsed.monthly && parsed.hero && parsed.plan) return parsed;
+      if (parsed && parsed.version === 3 && parsed.free && parsed.premium) return parsed;
     }
     // 예전 형식으로 저장된 결과는 저장된 입력값으로 다시 계산해 준다.
     const payload = loadPayload();
     if (!payload) return null;
     const fresh = analyze(payload);
     window.localStorage.setItem(RESULT_KEY, JSON.stringify(fresh));
-    window.localStorage.removeItem(LEGACY_RESULT_KEY);
+    LEGACY_RESULT_KEYS.forEach((key) => window.localStorage.removeItem(key));
     return fresh;
   } catch {
     return null;
@@ -533,7 +1002,7 @@ export function clearLocal() {
   try {
     window.localStorage.removeItem(PAYLOAD_KEY);
     window.localStorage.removeItem(RESULT_KEY);
-    window.localStorage.removeItem(LEGACY_RESULT_KEY);
+    LEGACY_RESULT_KEYS.forEach((key) => window.localStorage.removeItem(key));
     window.localStorage.removeItem(HISTORY_KEY);
   } catch {
     // ignore
