@@ -53,7 +53,18 @@ const browser = await chromium.launch();
   const h1 = await page.locator('h1').first().innerText();
   check(h1.includes('좋아할까'), `홈 히어로 문구: ${h1.replace(/\n/g, ' ')}`);
   check(await page.getByRole('link', { name: /호감도 테스트 시작/ }).first().isVisible(), '홈 CTA 노출');
-  await page.screenshot({ path: path.join(outDir, 'dhlm-olive-home.png'), fullPage: false });
+  const mascot = page.locator('img[src$="mascot.png"]').first();
+  const mascotInfo = await mascot.evaluate((el) => ({
+    w: el.naturalWidth,
+    h: el.naturalHeight,
+    box: el.getBoundingClientRect().toJSON(),
+  }));
+  check(mascotInfo.w > 0 && mascotInfo.h > 0, `홈 마스코트 이미지 로드 (naturalWidth ${mascotInfo.w})`);
+  check(
+    mascotInfo.box.width > 200 && mascotInfo.box.top > 0 && mascotInfo.box.bottom < 700,
+    `홈 마스코트 히어로 배치 (${Math.round(mascotInfo.box.width)}×${Math.round(mascotInfo.box.height)}px, y ${Math.round(mascotInfo.box.top)})`,
+  );
+  await page.screenshot({ path: path.join(outDir, 'dhlm-cat-home.png'), fullPage: false });
 
   const content = [
     ['/mbti/intj/', 'INTJ'],
@@ -128,10 +139,28 @@ const browser = await chromium.launch();
   const errors = [];
   collect(page, errors);
 
+  // 모바일 홈 (마스코트 배치)
+  await page.goto(`${BASE}/`, { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  const mHome = await page.locator('img[src$="mascot.png"]').first().evaluate((el) => ({
+    w: el.naturalWidth,
+    box: el.getBoundingClientRect().toJSON(),
+  }));
+  check(mHome.w > 0, `모바일 홈 마스코트 로드 (naturalWidth ${mHome.w})`);
+  await page.locator('img[src$="mascot.png"]').first().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(outDir, 'dhlm-cat-home-mobile.png'), fullPage: false });
+
   await fillWizard(page, {
     me: { name: '지윤', mbti: 'ENFP', birth: '1999-03-14' },
     them: { name: '도현', mbti: 'INTJ', birth: '1998-07-22' },
   });
+
+  const testAvatar = await page.locator('img[src$="mascot-avatar.png"]').first().evaluate((el) => ({
+    w: el.naturalWidth,
+    h: el.getBoundingClientRect().height,
+  }));
+  check(testAvatar.w > 0 && testAvatar.h >= 48, `테스트 페이지 마스코트 아바타 (${testAvatar.w}px, 표시 ${Math.round(testAvatar.h)}px)`);
 
   await page.getByRole('button', { name: '상대가 먼저', exact: true }).click();
   await page.getByRole('button', { name: '2~3회', exact: true }).click();
@@ -171,7 +200,17 @@ const browser = await chromium.launch();
   check(await page.getByText('호감도', { exact: true }).first().isVisible(), '결과 페이지 호감도 게이지 표시');
   check(await page.getByText('실제 대화 분석').isVisible(), '대화 분석 섹션');
   check(await page.getByText('사주 원국과 궁합').isVisible(), '사주 원국 섹션');
-  await page.screenshot({ path: path.join(outDir, 'dhlm-olive-result.png'), fullPage: false });
+  const resultAvatars = await page.locator('img[src$="mascot-avatar.png"]').evaluateAll((els) =>
+    els.map((el) => ({ w: el.naturalWidth, h: Math.round(el.getBoundingClientRect().height) })),
+  );
+  check(
+    resultAvatars.length >= 2 && resultAvatars.every((a) => a.w > 0),
+    `결과 페이지 마스코트 아바타 ${resultAvatars.length}개 로드 (${resultAvatars.map((a) => a.h).join('/')}px)`,
+  );
+  await page.screenshot({ path: path.join(outDir, 'dhlm-cat-result.png'), fullPage: false });
+  await page.getByText('관계 발전을 위한 조언').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(outDir, 'dhlm-cat-advice.png'), fullPage: false });
 
   await page.getByText('긍정 호감 신호').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);

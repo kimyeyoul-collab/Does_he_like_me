@@ -13,6 +13,7 @@ import {
 import { CHAT_SAMPLES } from '@/lib/samples';
 import { MBTI_TYPES } from '@/lib/mbti';
 import { elementLabel } from '@/lib/saju';
+import { asset } from '@/lib/site';
 import ScoreRing from '@/components/ScoreRing';
 
 const ELEMENT_COLOR: Record<string, string> = {
@@ -181,7 +182,17 @@ export default function ResultView() {
         <div className="container-page py-10 sm:py-16">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="eyebrow">분석 리포트</p>
+              <div className="flex items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={asset('/mascot-avatar.png')}
+                  alt=""
+                  width={400}
+                  height={400}
+                  className="h-6 w-6 rounded-full bg-olive-50 ring-1 ring-mist-200"
+                />
+                <p className="eyebrow">분석 리포트</p>
+              </div>
               <h1 className="mt-2 text-[26px] font-extrabold text-ink-900 sm:text-[32px]">
                 {me.nickname} <span className="text-olive-400">♥</span> {them.nickname}
               </h1>
@@ -543,8 +554,20 @@ export default function ResultView() {
 
         {/* 조언 */}
         <section className="rounded-3xl border border-mist-300 bg-olive-50 p-6 sm:p-8">
-          <p className="eyebrow">다음 단계</p>
-          <h2 className="mt-2 text-xl font-extrabold text-ink-900 sm:text-2xl">관계 발전을 위한 조언</h2>
+          <div className="flex items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={asset('/mascot-avatar.png')}
+              alt=""
+              width={400}
+              height={400}
+              className="h-16 w-16 shrink-0 rounded-full bg-white/70 ring-1 ring-olive-200 sm:h-[72px] sm:w-[72px]"
+            />
+            <div className="pt-1">
+              <p className="eyebrow">다음 단계</p>
+              <h2 className="mt-1.5 text-xl font-extrabold text-ink-900 sm:text-2xl">관계 발전을 위한 조언</h2>
+            </div>
+          </div>
           <ul className="mt-4 space-y-2.5">
             {result.advice.slice(0, 2).map((a, i) => (
               <li key={i} className="flex gap-2.5 text-[12.5px] leading-6 text-ink-700">

@@ -8,7 +8,7 @@ import { FAQ_HOME } from '@/lib/faq';
 import { MBTI_TYPES } from '@/lib/mbti';
 import { allIlju } from '@/lib/ilju';
 import { GUIDES } from '@/lib/guides';
-import { SITE, canonical } from '@/lib/site';
+import { SITE, asset, canonical } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: '걔가 날 좋아할 확률 | MBTI · 사주 · 카톡 대화 호감도 분석',
@@ -98,8 +98,18 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* 리포트 예시 카드 */}
+          {/* 리포트 예시 카드 + 마스코트 */}
           <div className="relative mx-auto w-full max-w-[430px]">
+            <div className="-mb-3 flex justify-center sm:-mb-4 lg:justify-end">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={asset('/mascot.png')}
+                alt="편지를 든 검은 고양이 마스코트"
+                width={800}
+                height={800}
+                className="h-[186px] w-auto select-none drop-shadow-[0_18px_24px_rgba(17,18,20,0.18)] sm:h-[220px] lg:h-[248px]"
+              />
+            </div>
             <div className="relative rounded-[28px] border border-mist-200 bg-white p-6 shadow-card sm:p-7">
               <div className="flex items-start justify-between">
                 <div>

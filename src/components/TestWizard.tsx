@@ -22,6 +22,7 @@ import { REGIONS } from '@/lib/saju';
 import { MBTI_TYPES } from '@/lib/mbti';
 import { CHAT_SAMPLES } from '@/lib/samples';
 import { parseChat, ParsedChat } from '@/lib/chat-analyzer';
+import { asset } from '@/lib/site';
 
 const STEPS = ['나의 정보', '상대방 정보', '관계와 상황', '실제 대화'];
 const STEP_SHORT = ['나', '상대', '관계', '대화'];
@@ -409,6 +410,14 @@ export default function TestWizard() {
   return (
     <div className="container-page max-w-3xl pb-24 pt-10">
       <div className="text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={asset('/mascot-avatar.png')}
+          alt=""
+          width={400}
+          height={400}
+          className="mx-auto mb-3 h-16 w-16 rounded-full bg-olive-50 ring-1 ring-mist-200 sm:h-[72px] sm:w-[72px]"
+        />
         <p className="eyebrow">호감도 테스트</p>
         <h1 className="mt-3 text-[28px] font-extrabold leading-tight text-ink-900 sm:text-[34px]">
           호감도 분석 시작하기
