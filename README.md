@@ -112,6 +112,14 @@ npm run test:analyze    # 샘플 대화 3종 + 대화 없음 분석
   - 콘솔 에러·페이지 에러 0건
 - GitHub Pages `basePath=/dhlm` 빌드로 하위 경로 서빙 확인 (정적 자산·링크 프리픽스, 200, 콘솔 에러 0)
 
+## 디자인 시스템 (2026-11 재개편)
+
+- **팔레트**: 블랙·올리브 그린 미니멀. 배경 화이트(`#FFFFFF`) / 소프트 스톤(`#F7F8F5`), 포인트 다크 `#111214`·`#1C1E21`, 포인트 올리브 `#556B2F`·`#5D7034`·`#6F8342`(틴트 `#EEF2E6`, 보더 `#DCE2D0`), 본문 `#111214`·`#52564E`. 블러시 핑크·와인·보라 계열은 전부 제거했습니다.
+- **타이포**: Pretendard 단일 산세리프(제목 800, 자간 `-0.03em`, 숫자 `tabular-nums`). Noto Serif KR은 로드하지 않습니다.
+- **토큰 위치**: `tailwind.config.ts`의 `ink / olive / mist / sand / clay / khaki / sage`, 공통 클래스는 `src/app/globals.css`(`.container-page`, `.eyebrow`, `.card`, `.btn-primary`(블랙 알약), `.btn-ghost`, `.btn-chip`, `.field-input`).
+- **카피 원칙**: 영문 템플릿 라벨(`LOVE SIGNAL REPORT` 등)과 장식 이모지를 쓰지 않고, 짧은 한국어 라벨로만 표기합니다.
+- 공유 미리보기(`public/og-image.png`)와 파비콘도 같은 팔레트로 맞췄습니다.
+
 ## 디렉터리
 
 ```
