@@ -657,10 +657,10 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 
   const confidenceNote =
     confidence >= 60
-      ? `대화 ${chat?.messageCount ?? 0}개를 근거로 계산했어요. 신뢰도는 '얼마나 많은 근거로 봤는지'를 뜻하고, 호감의 확률과는 다른 값이에요.`
+      ? `대화 ${chat?.messageCount ?? 0}개를 근거로 계산했어요. 신뢰도는 '얼마나 많은 근거로 봤는지'를 뜻하는 값이에요.`
       : confidence >= 40
-        ? '근거가 아직 넉넉하지 않아요. 신뢰도는 확정 확률이 아니라, 얼마나 많은 자료로 봤는지를 뜻해요.'
-        : '지금은 근거가 적어 점수가 흔들릴 수 있어요. 신뢰도는 확정 확률이 아니에요. 대화를 넣으면 크게 올라가요.';
+        ? '근거가 아직 넉넉하지 않아요. 얼마나 많은 자료로 봤는지를 뜻하는 값이에요.'
+        : '지금은 근거가 적어 점수가 흔들릴 수 있어요. 대화를 넣으면 크게 올라가요.';
 
   const free: FreeReport = {
     score,

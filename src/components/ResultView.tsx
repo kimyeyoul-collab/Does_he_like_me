@@ -112,7 +112,8 @@ function LockedCard({ preview, onUnlock }: { preview: LockedPreview; onUnlock: (
         </ul>
 
         {/* 미리보기 — 내용은 가려 두고 자리만 보여 준다 */}
-        <div className="mt-4 space-y-1.5" aria-hidden="true">
+        <p className="mt-4 text-[10px] font-semibold text-ink-300">미리보기</p>
+        <div className="mt-1.5 space-y-1.5" aria-hidden="true">
           <span className="block h-2 w-full rounded-full bg-mist-200/80" />
           <span className="block h-2 w-[92%] rounded-full bg-mist-200/70" />
           <span className="block h-2 w-[68%] rounded-full bg-mist-200/60" />
@@ -306,17 +307,19 @@ export default function ResultView() {
       </div>
 
       {/* 무료/유료 비율 */}
-      <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden">
-        <div className="flex items-center justify-between text-[11px] font-semibold">
-          <span className="text-olive-800">지금 열린 부분 · 무료 40%</span>
-          <span className="text-ink-400">잠긴 부분 · 유료 60%</span>
+      {!unlocked ? (
+        <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden">
+          <div className="flex items-center justify-between text-[11px] font-semibold">
+            <span className="text-olive-800">지금 열린 부분 · 무료 40%</span>
+            <span className="text-ink-400">잠긴 부분 · 유료 60%</span>
+          </div>
+          <div className="mt-2 flex gap-1" aria-hidden="true">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 4 ? 'bg-olive-600' : 'bg-mist-300'}`} />
+            ))}
+          </div>
         </div>
-        <div className="mt-2 flex gap-1" aria-hidden="true">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 4 ? 'bg-olive-600' : 'bg-mist-300'}`} />
-          ))}
-        </div>
-      </div>
+      ) : null}
 
       {/* ① 호감도 점수 — 무료 100% */}
       <section className="border-b border-mist-200 py-9 sm:py-11">
@@ -775,11 +778,13 @@ export default function ResultView() {
         )}
       </section>
 
-      {/* ⑦ 결제 유도 */}
-      <section id="premium" className="py-9 sm:py-11">
-        <PaywallCard paywall={paywall} onOpen={openPaywall} />
-        <p className="mt-3 text-center text-[10.5px] leading-5 text-ink-400">{paywall.note}</p>
-      </section>
+      {/* ⑦ 결제 유도 — 잠금이 풀리면 사라진다 */}
+      {!unlocked ? (
+        <section id="premium" className="py-9 sm:py-11">
+          <PaywallCard paywall={paywall} onOpen={openPaywall} />
+          <p className="mt-3 text-center text-[10.5px] leading-5 text-ink-400">{paywall.note}</p>
+        </section>
+      ) : null}
 
       <section className="border-t border-mist-200 pt-4">
         <p className="text-[11px] leading-5 text-ink-500">{result.disclaimer}</p>
