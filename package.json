@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test:saju": "tsx scripts/test-saju.ts",
     "test:analyze": "tsx scripts/test-analyze.ts",
+    "test:spread": "tsx scripts/test-spread.ts",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {

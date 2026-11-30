@@ -244,10 +244,26 @@ export interface AnalysisResult {
 const DISCLAIMER =
   '이 리포트는 재미와 자기 이해를 위한 참고 자료입니다. 타고난 기질 해석과 MBTI는 전통적인 해석·성격 유형 이론이고, 호감을 확률로 단정할 수는 없습니다. 중요한 결정은 상대와의 직접 대화로 확인해 주세요.';
 
+/**
+ * 관계 단계 보정값.
+ * 같은 행동 신호라도 '썸 타는 중'과 '직장 동료'는 출발선이 다르므로 점수에 반영한다.
+ */
+const RELATION_BONUS: Record<RelationType, number> = {
+  '썸 타는 중': 10,
+  '소개팅 이후': 6,
+  '연락만 하는 사이': 2,
+  친구: 0,
+  '직장 동료': -2,
+  '전 연인': -4,
+  기타: 0,
+};
+
 function behaviorScore(situation: SituationInput): { score: number; positives: string[]; negatives: string[] } {
   let score = 50;
   const positives: string[] = [];
   const negatives: string[] = [];
+
+  score += RELATION_BONUS[situation.relation] ?? 0;
 
   if (situation.initiator === '상대가 먼저') {
     score += 14;
@@ -262,10 +278,7 @@ function behaviorScore(situation: SituationInput): { score: number; positives: s
   if (situation.meetings === '4회 이상') score += 12;
   else if (situation.meetings === '2~3회') score += 6;
   else if (situation.meetings === '1회') score -= 2;
-  else if (situation.meetings === '0회') {
-    score -= 8;
-    negatives.push('최근 만남이 아직 없다는 점');
-  }
+  // '0회'는 감점하지 않는다. 아직 만나지 못한 것은 호감의 근거가 없을 뿐, 마이너스 신호가 아니다.
 
   for (const id of situation.behaviors) {
     const b = BEHAVIORS.find((x) => x.id === id);
@@ -276,6 +289,28 @@ function behaviorScore(situation: SituationInput): { score: number; positives: s
   }
 
   return { score: Math.max(12, Math.min(95, Math.round(score))), positives, negatives };
+}
+
+/**
+ * 사주·MBTI 궁합 원점수를 결과 점수에 쓸 수 있게 폭을 넓힌다.
+ *
+ * 원래 sajuCompatibility()는 40~82, mbtiCompatibility()는 58~81 사이에만 값이 생겨서
+ * 가중 평균을 내면 대부분 50점대 중반에 뭉친다. 원본 함수와 test:saju는 그대로 두고
+ * 여기서 각 함수의 중심값(사주 60·MBTI 66)을 기준으로 대비를 키워(스트레칭)
+ * 결과가 20~80점대까지 고르게 갈리게 한다.
+ */
+function stretchScore(value: number, center: number, gain: number, min = 20, max = 92): number {
+  return Math.round(Math.max(min, Math.min(max, center + (value - center) * gain)));
+}
+
+/** 사주 궁합 원점수(40~82) → 30~85대 */
+function stretchSaju(score: number): number {
+  return stretchScore(score, 60, 1.5, 24, 85);
+}
+
+/** MBTI 궁합 원점수(58~81) → 48~85대 */
+function stretchMbti(score: number): number {
+  return stretchScore(score, 66, 2.2, 30, 85);
 }
 
 function personBirth(p: PersonInput): BirthInput {
@@ -408,6 +443,8 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const mbtiKnown = hasMbti(payload.me.mbti) && hasMbti(payload.them.mbti);
   const mbti = mbtiCompatibility(payload.me.mbti, payload.them.mbti);
   const saju = sajuCompatibility(meChart, themChart);
+  const mbtiFit = stretchMbti(mbti.score);
+  const sajuFit = stretchSaju(saju.score);
 
   const quotes: QuoteSignal[] =
     parsed && chat && payload.chat
@@ -417,33 +454,46 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const hasChat = Boolean(chat && chat.messageCount >= 8);
   const mode: 'full' | 'basic' = hasChat ? 'full' : 'basic';
 
+  /**
+   * 대화가 없을 때(mode==='basic')는 행동 정보가 적으니 MBTI·사주 케미 비중을 높인다.
+   * MBTI를 모르면 남는 근거가 사주와 행동·상황뿐이라 둘을 반씩 본다.
+   * 두 경우 모두 가중치 합은 100이다.
+   */
+  const weights =
+    mode === 'full'
+      ? { behavior: 35, chat: 35, mbti: mbtiKnown ? 15 : 0, saju: 15 }
+      : mbtiKnown
+        ? { behavior: 30, chat: 0, mbti: 35, saju: 35 }
+        : { behavior: 50, chat: 0, mbti: 0, saju: 50 };
+
   const areas: AreaScore[] = [
     {
       key: 'behavior',
       label: '실제 행동',
       score: behavior,
-      weight: mode === 'full' ? 35 : 55,
-      note: '먼저 연락하는 쪽, 만남 횟수, 직접 고른 행동 신호를 반영했어요.',
+      weight: weights.behavior,
+      note: '관계 단계, 먼저 연락하는 쪽, 만남 횟수, 직접 고른 행동 신호를 반영했어요.',
     },
     {
       key: 'chat',
       label: '대화 패턴',
       score: chat ? chat.score : 0,
-      weight: mode === 'full' ? 35 : 0,
+      weight: weights.chat,
       note: chat ? '선톡·질문·지속성·만남 제안 등 10개 지표를 계산했어요.' : '대화를 넣지 않아 이 영역은 비어 있어요.',
     },
     {
       key: 'mbti',
       label: 'MBTI 해석',
-      score: mbti.score,
-      weight: mbtiKnown ? (mode === 'full' ? 15 : 25) : 0,
+      score: mbtiFit,
+      weight: weights.mbti,
       note: '두 유형의 표현 방식 차이를 해석한 참고 점수예요.',
     },
     {
       key: 'saju',
       label: '타고난 기질',
-      score: saju.score,
-      weight: mode === 'full' ? 15 : 20,
+      // 화면 3번의 '타고난 기질 케미'는 원점수(saju.score)를 그대로 쓴다. 이 값은 가중 평균용 보정치다.
+      score: sajuFit,
+      weight: weights.saju,
       note: '두 사람이 타고난 기질이 서로 어떻게 맞물리는지 봤어요.',
     },
   ];
@@ -477,7 +527,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
 
   const scoreMessage =
     mode === 'basic'
-      ? '대화 데이터 없이 MBTI와 타고난 기질, 직접 고른 행동만으로 계산한 참고 지수예요. 실제 호감을 확률로 단정하지 않습니다. 대화를 추가하면 훨씬 구체적으로 볼 수 있어요.'
+      ? '대화 데이터 없이 MBTI 케미와 타고난 기질, 지금 관계 단계와 직접 고른 행동만으로 계산한 참고 지수예요. 실제 호감을 확률로 단정하지 않습니다. 대화를 추가하면 훨씬 구체적으로 볼 수 있어요.'
       : score >= 78
         ? '대화와 행동 양쪽에서 상대의 관심을 보여주는 신호가 여러 개 발견됐어요. 다만 친절한 성격과 구분하기 위해 만남의 실행 여부를 함께 확인해 보세요.'
         : score >= 63
@@ -620,6 +670,19 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   };
 
   const hero = buildHero(insightContext);
+
+  /**
+   * 대화가 없는 기본 분석은 '호감 신호'가 아니라 '성향 케미'를 본 결과라서
+   * 신호의 강약을 말하는 기본 문장을 그대로 쓰면 오해를 준다. 점수 구간에 맞는 문장으로 바꿔 준다.
+   */
+  const basicHeadline =
+    score >= 78
+      ? '성향과 지금 관계 단계가 잘 맞물리는 조합이에요'
+      : score >= 62
+        ? '성향 케미는 좋은 편이에요. 대화를 넣으면 더 확실해져요'
+        : score >= 46
+          ? '성향 케미는 무난한 편이에요. 방향은 실제 대화가 정해요'
+          : '성향에서는 부딪히는 결이 있어요. 대화로 확인해 보세요';
   const themProfile = buildThemProfile(insightContext);
   const monthly = buildMonthly(insightContext);
   const plan = buildPlan(insightContext);
@@ -664,7 +727,7 @@ export function analyze(payload: TestPayload, options: AnalyzeOptions = {}): Ana
   const free: FreeReport = {
     score,
     scoreLabel,
-    scoreHeadline: hero.headline,
+    scoreHeadline: mode === 'basic' ? basicHeadline : hero.headline,
     scoreMessage,
     confidence,
     confidenceLabel,
