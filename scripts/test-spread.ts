@@ -7,15 +7,16 @@
 import { analyze } from '../src/lib/analyze.ts';
 import type { TestPayload, RelationType, MeetingCount, Initiator } from '../src/lib/analyze.ts';
 
-type Birth = { y: number; m: number; d: number; h: number; mi: number; hk: boolean };
+type Birth = { y: number; m: number; d: number };
 
-// 사주 궁합 상위·하위로 뽑아 둔 생일 (scripts/pick 후보에서 확인)
-const BEST_A: Birth = { y: 2003, m: 8, d: 8, h: 11, mi: 30, hk: true }; // 육합 + 상생
-const BEST_B: Birth = { y: 1993, m: 5, d: 19, h: 16, mi: 0, hk: true };
-const MID_A: Birth = { y: 1999, m: 3, d: 14, h: 8, mi: 30, hk: true }; // 무난
-const MID_B: Birth = { y: 1997, m: 1, d: 5, h: 5, mi: 10, hk: true };
-const WORST_A: Birth = { y: 2001, m: 9, d: 9, h: 23, mi: 40, hk: true }; // 충 + 상극
-const WORST_B: Birth = { y: 1998, m: 7, d: 22, h: 12, mi: 0, hk: false };
+// 출생시간을 모르는(시주 없이 보는) 가장 흔한 입력 기준으로 뽑은 생일.
+// 사주 궁합 상위 80점(육합+천간합) / 하위 40점(충+상극) 조합이다.
+const BEST_A: Birth = { y: 1993, m: 5, d: 19 };
+const BEST_B: Birth = { y: 1995, m: 6, d: 3 };
+const MID_A: Birth = { y: 1999, m: 3, d: 14 };
+const MID_B: Birth = { y: 1997, m: 1, d: 5 };
+const WORST_A: Birth = { y: 1996, m: 4, d: 17 };
+const WORST_B: Birth = { y: 2002, m: 5, d: 10 };
 
 const person = (b: Birth, mbti: string, nickname: string) => ({
   nickname,
@@ -26,9 +27,9 @@ const person = (b: Birth, mbti: string, nickname: string) => ({
   month: b.m,
   day: b.d,
   intercalation: false,
-  hourKnown: b.hk,
-  hour: b.h,
-  minute: b.mi,
+  hourKnown: false,
+  hour: 12,
+  minute: 0,
   region: '서울',
 });
 
