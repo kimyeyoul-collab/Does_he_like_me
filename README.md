@@ -50,6 +50,19 @@ NEXT_PUBLIC_BASE_PATH=/does-he-like-me NEXT_PUBLIC_SITE_URL=https://example.gith
 워크플로 파일이 포함된 푸시가 거절되기 때문입니다. GitHub에서 해당 권한을 허용하면 파일을 커밋해
 Settings → Pages → Source를 **GitHub Actions**로 바꾸는 방식으로 전환할 수 있습니다.
 
+## 유료 잠금 상태 — 미리보기 전체 공개
+
+결과 리포트 4·5·6번(월별 흐름·대화 심층 분석·다가가기 플랜)의 유료 잠금은 지금 **미리보기용으로 전체 공개** 상태입니다.
+
+| 파일 | 스위치 |
+| --- | --- |
+| `src/lib/analyze.ts` | `export const UNLOCK_ALL_FOR_PREVIEW = true` |
+
+- `true` — 결제 없이 1~6번이 모두 보이고, 무료 50/유료 50 비율 바, 잠금 카드, 하단 `LOVE SIGNAL PREMIUM · 4,900원` 결제 유도 카드, 결제 모달이 숨겨집니다. (잠금 해제 블록은 일반 상세 블록과 같은 모양으로 그려집니다.)
+- `false` — 원래대로 4·5·6번만 잠그고 결제 유도를 보여 줍니다. 이 한 줄만 바꾸고 다시 빌드·배포하면 됩니다.
+
+검증: `node scripts/verify-v11.mjs local` (또는 라이브 URL) — 전체 공개·잠금 UI 0건·콘솔 에러 0건·사진 저장 동작을 확인합니다.
+
 ## 구현 범위
 
 ### 페이지

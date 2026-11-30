@@ -139,6 +139,13 @@ const FORBIDDEN = [
   '카카오페이로 결제하기',
 ];
 
+/** 어려운 사주 용어·한자 (쉬운 한국어 풀이 유지 확인) */
+const JARGON = [
+  '배우자궁', '천간', '지지', '일간', '일지', '월지', '시주', '년주', '월주',
+  '십성', '신살', '원국', '오행', '육합', '삼합', '도화', '역마', '화개', '홍염',
+  '만세력', '일주', '간지', '명리', '궁합', '사주',
+];
+
 const REQUIRED = [
   '호감도 점수',
   '어떤 사람인가',
@@ -201,6 +208,12 @@ const browser = await chromium.launch();
   }
   check((await page.getByText('PREMIUM', { exact: true }).count()) === 0, 'PREMIUM 배지 0건');
   check((await page.getByRole('button', { name: /잠긴|결제/ }).count()) === 0, '잠금·결제 버튼 0건');
+
+  // 1-1) 쉬운 한국어 풀이 유지 — 어려운 용어·한자 0건
+  const jargonHits = JARGON.filter((w) => bodyText.includes(w));
+  check(jargonHits.length === 0, `어려운 용어 0건 ${jargonHits.length ? `(→ ${jargonHits.join(', ')})` : ''}`);
+  const hanja = bodyText.match(/[\u4E00-\u9FFF]/g) || [];
+  check(hanja.length === 0, `한자 0건 ${hanja.length ? `(→ ${hanja.join('')})` : ''}`);
 
   // 2) 1~6번 전체 렌더링
   for (const word of REQUIRED) {
