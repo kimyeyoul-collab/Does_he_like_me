@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /analysis/
+Disallow: /analysis/result/
+
+Host: https://kimyeyoul-collab.github.io
+Sitemap: https://kimyeyoul-collab.github.io/Does_he_like_me/sitemap.xml
