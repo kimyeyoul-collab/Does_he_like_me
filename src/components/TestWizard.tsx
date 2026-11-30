@@ -286,6 +286,114 @@ function PersonFields({
   );
 }
 
+function SituationFields({
+  situation,
+  setSituation,
+  toggleBehavior,
+}: {
+  situation: SituationInput;
+  setSituation: React.Dispatch<React.SetStateAction<SituationInput>>;
+  toggleBehavior: (id: string) => void;
+}) {
+  return (
+    <div id="situation-card" className="rounded-2xl border border-mist-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-olive-600 px-2 text-[11px] font-bold text-white">
+          관계
+        </span>
+        <h3 className="text-[16px] font-extrabold tracking-tight text-ink-900">
+          관계 정보 <span className="text-[12px] font-semibold text-olive-700">(선택)</span>
+        </h3>
+      </div>
+      <p className="mt-1.5 text-[11.5px] leading-5 text-ink-500">
+        골라 주면 점수가 더 정확해져요. 모르는 건 그냥 넘어가도 괜찮아요.
+      </p>
+
+      <div className="mt-5">
+        <span className="field-label">지금 우리 관계는</span>
+        <div className="flex flex-wrap gap-2">
+          {RELATIONS.map((r: RelationType) => (
+            <Chip key={r} active={situation.relation === r} onClick={() => setSituation((s) => ({ ...s, relation: r }))}>
+              {r}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <span className="field-label">먼저 연락하는 사람은</span>
+        <div className="flex flex-wrap gap-2">
+          {INITIATORS.map((v: Initiator) => (
+            <Chip key={v} active={situation.initiator === v} onClick={() => setSituation((s) => ({ ...s, initiator: v }))}>
+              {v}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <span className="field-label">최근 한 달 만남 횟수</span>
+        <div className="flex flex-wrap gap-2">
+          {MEETINGS.map((v: MeetingCount) => (
+            <Chip key={v} active={situation.meetings === v} onClick={() => setSituation((s) => ({ ...s, meetings: v }))}>
+              {v}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <span className="field-label">상대가 보이는 행동 (여러 개 선택)</span>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {BEHAVIORS.map((b) => {
+            const active = situation.behaviors.includes(b.id);
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => toggleBehavior(b.id)}
+                aria-pressed={active}
+                className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[12.5px] leading-5 transition ${
+                  active
+                    ? 'border-olive-600 bg-olive-50 text-ink-900'
+                    : 'border-mist-200 bg-white text-ink-600 hover:border-olive-300'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
+                    active ? 'border-ink-900 bg-ink-900 text-white' : 'border-olive-300 bg-white'
+                  }`}
+                >
+                  {active ? (
+                    <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M1.5 5 4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : null}
+                </span>
+                <span>{b.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <label className="field-label" htmlFor="question">
+          지금 가장 궁금한 점 <span className="font-normal text-ink-400">(선택)</span>
+        </label>
+        <textarea
+          id="question"
+          className="field-input min-h-[80px] resize-y"
+          maxLength={200}
+          placeholder="예: 이 사람이 그냥 친절한 건지, 나에게 관심이 있는 건지 궁금해요."
+          value={situation.question}
+          onChange={(e) => setSituation((s) => ({ ...s, question: e.target.value }))}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function TestWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -471,6 +579,8 @@ export default function TestWizard() {
             idPrefix="them"
           />
 
+          <SituationFields situation={situation} setSituation={setSituation} toggleBehavior={toggleBehavior} />
+
           {error ? (
             <p role="alert" className="rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
               {error}
@@ -520,7 +630,7 @@ export default function TestWizard() {
 
             {/* 파일 업로드 */}
             <div className="mt-6">
-              <span className="field-label">1) 카톡 대화 TXT 파일 올리기</span>
+              <span className="field-label">카톡 대화 TXT 파일 올리기</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -560,41 +670,6 @@ export default function TestWizard() {
                   </li>
                 </ol>
               </details>
-            </div>
-
-            {/* 붙여넣기 */}
-            <div className="mt-6">
-              <label className="field-label" htmlFor="chat-text">
-                2) 또는 대화 붙여넣기
-              </label>
-              <textarea
-                id="chat-text"
-                className="field-input min-h-[130px] resize-y font-mono text-[12px] leading-6"
-                placeholder={'2026년 11월 20일 오후 9:12, 서연 : 오늘 뭐했어?\n2026년 11월 20일 오후 9:15, 민준 : 그냥 집에 있었어'}
-                value={chatRaw}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setChatRaw(value);
-                  if (value.trim().length > 0) {
-                    setParsed(parseChat(value));
-                  } else {
-                    setParsed(null);
-                  }
-                }}
-              />
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  className="text-[11.5px] font-semibold text-olive-700 underline underline-offset-2"
-                  onClick={() => {
-                    const result = runParse(chatRaw);
-                    setError(result.messages.length ? null : '대화를 인식하지 못했어요.');
-                  }}
-                >
-                  대화 인식 확인
-                </button>
-                <span className="text-[10.5px] text-ink-400">이름·시간 형식 여러 가지를 자동으로 인식해요</span>
-              </div>
             </div>
 
             {parsed && parsed.messages.length > 0 ? (
@@ -657,96 +732,6 @@ export default function TestWizard() {
                 </span>
               </label>
             </div>
-
-            {/* 관계 정보 (선택) */}
-            <details className="mt-5 rounded-2xl border border-mist-200">
-              <summary className="cursor-pointer px-4 py-3.5 text-[12.5px] font-semibold text-ink-800">
-                관계 정보 더 넣기 <span className="font-normal text-ink-400">(선택 · 점수가 조금 더 정확해져요)</span>
-              </summary>
-              <div className="space-y-5 px-4 pb-5">
-                <div>
-                  <span className="field-label">지금 우리 관계는</span>
-                  <div className="flex flex-wrap gap-2">
-                    {RELATIONS.map((r: RelationType) => (
-                      <Chip key={r} active={situation.relation === r} onClick={() => setSituation((s) => ({ ...s, relation: r }))}>
-                        {r}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="field-label">먼저 연락하는 사람은</span>
-                  <div className="flex flex-wrap gap-2">
-                    {INITIATORS.map((v: Initiator) => (
-                      <Chip key={v} active={situation.initiator === v} onClick={() => setSituation((s) => ({ ...s, initiator: v }))}>
-                        {v}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="field-label">최근 한 달 만남 횟수</span>
-                  <div className="flex flex-wrap gap-2">
-                    {MEETINGS.map((v: MeetingCount) => (
-                      <Chip key={v} active={situation.meetings === v} onClick={() => setSituation((s) => ({ ...s, meetings: v }))}>
-                        {v}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="field-label">상대가 보이는 행동 (여러 개 선택)</span>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {BEHAVIORS.map((b) => {
-                      const active = situation.behaviors.includes(b.id);
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => toggleBehavior(b.id)}
-                          aria-pressed={active}
-                          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-[12.5px] leading-5 transition ${
-                            active
-                              ? 'border-olive-600 bg-olive-50 text-ink-900'
-                              : 'border-mist-200 bg-white text-ink-600 hover:border-olive-300'
-                          }`}
-                        >
-                          <span
-                            className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border ${
-                              active ? 'border-ink-900 bg-ink-900 text-white' : 'border-olive-300 bg-white'
-                            }`}
-                          >
-                            {active ? (
-                              <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                <path d="M1.5 5 4 7.5 8.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                            ) : null}
-                          </span>
-                          <span>{b.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="field-label" htmlFor="question">
-                    지금 가장 궁금한 점 <span className="font-normal text-ink-400">(선택)</span>
-                  </label>
-                  <textarea
-                    id="question"
-                    className="field-input min-h-[80px] resize-y"
-                    maxLength={200}
-                    placeholder="예: 이 사람이 그냥 친절한 건지, 나에게 관심이 있는 건지 궁금해요."
-                    value={situation.question}
-                    onChange={(e) => setSituation((s) => ({ ...s, question: e.target.value }))}
-                  />
-                </div>
-              </div>
-            </details>
 
             {error ? (
               <p role="alert" className="mt-5 rounded-xl bg-olive-50 px-4 py-3 text-[12.5px] font-medium text-olive-700">
