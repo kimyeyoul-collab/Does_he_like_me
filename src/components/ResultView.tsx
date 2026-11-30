@@ -7,6 +7,7 @@ import {
   AnalysisResult,
   LockedPreview,
   PaywallView,
+  UNLOCK_ALL_FOR_PREVIEW,
   clearLocal,
   isPremiumUnlocked,
   loadResult,
@@ -140,8 +141,11 @@ function LockedCard({ preview, onUnlock }: { preview: LockedPreview; onUnlock: (
   );
 }
 
-/** 잠금이 풀렸을 때만 그리는 블록 */
+/** 잠금이 풀렸을 때만 그리는 블록. 미리보기 전체 공개에서는 일반 상세 블록으로 그린다. */
 function PremiumBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  if (UNLOCK_ALL_FOR_PREVIEW) {
+    return <DetailBlock title={title}>{children}</DetailBlock>;
+  }
   return (
     <div className="mt-4 rounded-2xl border border-olive-200 bg-olive-50/60 px-5 py-5 sm:px-6">
       <div className="flex items-center justify-between gap-2">
@@ -389,6 +393,8 @@ export default function ResultView() {
   const lowConfidence = free.confidence < 50;
 
   const lockedOf = (key: LockedPreview['key']) => locked.find((l) => l.key === key) ?? locked[0];
+  /** 미리보기 전체 공개 플래그가 켜져 있으면 결제 관련 UI를 전부 숨긴다. */
+  const showPaywall = !UNLOCK_ALL_FOR_PREVIEW && !unlocked;
   const openPaywall = () => {
     setCheckoutNotice(null);
     setPaywallOpen(true);
@@ -455,7 +461,7 @@ export default function ResultView() {
       </div>
 
       {/* 무료/유료 비율 */}
-      {!unlocked ? (
+      {showPaywall ? (
         <div className="mt-4 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 print:hidden" data-capture-ignore="true">
           <div className="flex items-center justify-between text-[11px] font-semibold">
             <span className="text-olive-800">지금 열린 부분 · 무료 50%</span>
@@ -915,7 +921,7 @@ export default function ResultView() {
       </section>
 
       {/* ⑦ 결제 유도 — 잠금이 풀리면 사라진다 */}
-      {!unlocked ? (
+      {showPaywall ? (
         <section id="premium" className="py-9 sm:py-11" data-capture-ignore="true">
           <PaywallCard paywall={paywall} onOpen={openPaywall} />
           <p className="mt-3 text-center text-[10.5px] leading-5 text-ink-400">{paywall.note}</p>
@@ -947,7 +953,7 @@ export default function ResultView() {
       </section>
 
       {/* 결제 안내 모달 */}
-      {paywallOpen ? (
+      {showPaywall && paywallOpen ? (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-ink-900/55 px-5 py-8 print:hidden"
           role="dialog"

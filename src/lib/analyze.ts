@@ -903,10 +903,20 @@ const PAYLOAD_KEY = 'dhlm.payload.v1';
 const RESULT_KEY = 'dhlm.result.v3';
 const LEGACY_RESULT_KEYS = ['dhlm.result.v2', 'dhlm.result.v1'];
 const HISTORY_KEY = 'dhlm.history.v1';
-/** 결제가 붙으면 서버 응답으로 이 값을 켜 준다. 지금은 항상 잠김(무료 50%만 열림). */
+/** 결제가 붙으면 서버 응답으로 이 값을 켜 준다. */
 const PREMIUM_KEY = 'dhlm.premium.v1';
 
+/**
+ * 미리보기용 전체 공개 플래그.
+ *
+ * true  → 결제 없이 1~6번 결과를 전부 보여 준다. 비율 바(무료 50/유료 50),
+ *         잠금 카드, 하단 'LOVE SIGNAL PREMIUM · 4,900원' 결제 유도 카드와 결제 모달이 숨겨진다.
+ * false → 원래대로 4·5·6번을 유료 잠금으로 막는다. 이 한 줄만 바꾸면 된다.
+ */
+export const UNLOCK_ALL_FOR_PREVIEW = true;
+
 export function isPremiumUnlocked(): boolean {
+  if (UNLOCK_ALL_FOR_PREVIEW) return true;
   if (typeof window === 'undefined') return false;
   try {
     return window.localStorage.getItem(PREMIUM_KEY) === 'true';
